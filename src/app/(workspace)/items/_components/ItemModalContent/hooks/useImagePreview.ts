@@ -6,7 +6,7 @@ interface UseImagePreviewProps {
 
 export function useImagePreview({ initialImageId }: UseImagePreviewProps) {
     const [imagePreview, setImagePreview] = useState<string | null>(
-        initialImageId ? `/api/images/${initialImageId}` : null
+        initialImageId ? `/api/backend/img/find/${initialImageId}` : null
     );
 
     const handleImageChange = (file: File, onFileChange: (file: File) => void) => {
@@ -24,3 +24,4 @@ export function useImagePreview({ initialImageId }: UseImagePreviewProps) {
         handleImageChange,
     };
 }
+

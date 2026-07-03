@@ -6,6 +6,7 @@ interface UseItemActionsProps {
     items: ItemListItem[];
     updateItemLocally: (itemId: number, updates: Partial<ItemListItem>) => void;
     refetch: () => Promise<void>;
+    storeId?: number;
 }
 
 /**
@@ -25,6 +26,7 @@ export function useItemActions({
     items,
     updateItemLocally,
     refetch,
+    storeId,
 }: UseItemActionsProps) {
     // 즐겨찾기 토글
     const handleToggleFavorite = async (itemId: number) => {
@@ -38,7 +40,12 @@ export function useItemActions({
 
         // API 호출
         try {
-            const result = await toggleItemPin(itemId);
+            if (!storeId) {
+                updateItemLocally(itemId, { isPinned: !newPinnedState });
+                return;
+            }
+
+            const result = await toggleItemPin(itemId, storeId);
             if (result.error) {
                 // 실패 시 롤백
                 updateItemLocally(itemId, { isPinned: !newPinnedState });
@@ -70,9 +77,14 @@ export function useItemActions({
 
         // API 호출
         try {
+            if (!storeId) {
+                updateItemLocally(itemId, { stockAmount: oldStock });
+                return;
+            }
+
             const apiCall =
                 params.actionType === "in" ? stockIn : stockOut;
-            const result = await apiCall(itemId, { amount: params.amount });
+            const result = await apiCall(itemId, { amount: params.amount }, storeId);
 
             if (result.error) {
                 // 실패 시 롤백
@@ -103,7 +115,12 @@ export function useItemActions({
         updateItemLocally(itemId, { stockAmount: newStock });
 
         try {
-            const result = await stockAdjust(itemId, { stockAmount: newStock });
+            if (!storeId) {
+                updateItemLocally(itemId, { stockAmount: oldStock });
+                return;
+            }
+
+            const result = await stockAdjust(itemId, { stockAmount: newStock }, storeId);
 
             if (result.error) {
                 updateItemLocally(itemId, { stockAmount: oldStock });

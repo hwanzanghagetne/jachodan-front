@@ -80,6 +80,7 @@ export interface CreateItemRequest {
     imageId?: number;
     itemName: string;
     stockAmount: number;
+    file?: File;
 }
 
 // POST /stores/{storeId}/items - 아이템 생성 응답
@@ -107,6 +108,8 @@ export interface UpdateItemRequest {
     isPinned?: boolean;
     itemName?: string;
     targetAmount?: number;
+    file?: File;
+    removeImage?: boolean;
 }
 
 // 가게 재고
@@ -236,3 +239,5 @@ export interface RequestListResponse {
     totalElements: number;
     totalPages: number;
 }
+
+

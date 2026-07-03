@@ -17,7 +17,7 @@ export function ItemDetailView({ formData, item, imagePreview, onToggleFavorite 
             <div>
                 {imagePreview ? (
                     <div className="relative w-full aspect-square bg-muted rounded-md overflow-hidden">
-                        <Image src={imagePreview} alt="상품 이미지" fill className="object-cover" />
+                        <Image src={imagePreview} alt="상품 이미지" fill className="object-cover" unoptimized />
                     </div>
                 ) : (
                     <div className="w-full aspect-square bg-muted rounded-md flex items-center justify-center text-muted-foreground">

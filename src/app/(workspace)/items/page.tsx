@@ -33,7 +33,7 @@ function ItemListContent() {
      * TODO: [React Query 도입 시 변경]
      * - useQuery로 대체하면 캐싱, 자동 리페치가 자동화됨
      */
-    const { items, isLoading, error, pagination, refetch, updateItemLocally } = useItemData({
+    const { items, isLoading, error, pagination, refetch, updateItemLocally, storeId } = useItemData({
         excludeZero,
         filter: toApiFilter(filterType),
         keyword: searchQuery || undefined,
@@ -46,6 +46,7 @@ function ItemListContent() {
         items,
         updateItemLocally,
         refetch,
+        storeId,
     });
 
     // 모달 관리 훅

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ItemListItem } from "@/types/item";
 import FavoriteButton from "@/components/common/FavoriteButton";
 import StockInfo from "@/components/common/StockInfo";
@@ -12,10 +13,16 @@ interface ItemCardViewProps {
 }
 
 export default function ItemCardView({ item, onToggleFavorite, onStockInOut, onStockAdjust }: ItemCardViewProps) {
+    const imageUrl = item.imageId ? `/api/backend/img/find/${item.imageId}` : null;
+
     return (
         <div>
-            <div className="relative aspect-square bg-muted rounded-md flex items-center justify-center text-xs text-muted-foreground">
-                {item.imageId ? "이미지" : "No Image"}
+            <div className="relative aspect-square bg-muted rounded-md flex items-center justify-center text-xs text-muted-foreground overflow-hidden">
+                {imageUrl ? (
+                    <Image src={imageUrl} alt={item.itemName} fill className="object-cover" unoptimized />
+                ) : (
+                    "No Image"
+                )}
                 <ItemRequestIndicator item={item} variant="card" />
             </div>
             <div className="flex items-center justify-between pt-2">

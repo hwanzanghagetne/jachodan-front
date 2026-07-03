@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ItemDetailResponse } from "@/types/item";
 import { ItemFormData } from "@/app/(workspace)/items/_components/ItemModalContent";
 import { createItem, getItemDetail, updateItem, deleteItem } from "@/lib/api";
+import { useSession } from "next-auth/react";
 
 interface UseItemModalProps {
     refetch: () => Promise<void>;
@@ -9,6 +10,9 @@ interface UseItemModalProps {
 }
 
 export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) {
+    const { data: session } = useSession();
+    const storeId = session?.storeId;
+
     const [modalOpen, setModalOpen] = useState(false);
     const [modalMode, setModalMode] = useState<"create" | "detail" | "edit">("create");
     const [selectedItem, setSelectedItem] = useState<ItemDetailResponse | null>(null);
@@ -24,11 +28,16 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
     };
 
     const handleOpenDetailModal = async (itemId: number) => {
+        if (!storeId) {
+            console.error("storeId is missing");
+            return;
+        }
+
         setModalMode("detail");
         setIsLoading(true);
         setModalOpen(true);
 
-        const result = await getItemDetail(itemId);
+        const result = await getItemDetail(itemId, storeId);
 
         if (result.error) {
             console.error("Failed to fetch item detail:", result.error);
@@ -42,7 +51,6 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
 
     const handleCloseModal = () => {
         setModalOpen(false);
-        // 모달 닫힘 애니메이션 완료 후 상태 초기화
         setTimeout(() => {
             setSelectedItem(null);
             setFormData(null);
@@ -59,25 +67,28 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
 
     const handleSave = async () => {
         if (!formData) return;
+        if (!storeId) {
+            console.error("storeId is missing");
+            return;
+        }
 
         if (modalMode === "edit") {
             setShowSaveAlert(true);
         } else if (modalMode === "create") {
-            // 아이템 생성 API 호출
-            const result = await createItem({
-                imageId: formData.imageId,
-                itemName: formData.itemName,
-                stockAmount: formData.stockAmount,
-            });
+            const result = await createItem(
+                {
+                    itemName: formData.itemName,
+                    stockAmount: formData.stockAmount,
+                    file: formData.imageFile,
+                },
+                storeId
+            );
 
             if (result.error) {
                 console.error("Failed to create item:", result.error);
-                // TODO: 에러 토스트 표시
                 return;
             }
 
-            console.log("Item created:", result.data);
-            // 목록 리프레시
             await refetch();
             handleCloseModal();
         }
@@ -85,14 +96,22 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
 
     const handleSaveConfirm = async () => {
         if (!formData || !selectedItem) return;
+        if (!storeId) {
+            console.error("storeId is missing");
+            return;
+        }
 
-        const result = await updateItem(selectedItem.itemId, {
-            bufferAmount: formData.bufferAmount ?? selectedItem.bufferAmount,
-            imageId: formData.imageId ?? selectedItem.imageId,
-            isPinned: selectedItem.isPinned ?? false,
-            itemName: formData.itemName,
-            targetAmount: selectedItem.stockAmount,
-        });
+        const result = await updateItem(
+            selectedItem.itemId,
+            {
+                bufferAmount: formData.bufferAmount ?? selectedItem.bufferAmount,
+                isPinned: selectedItem.isPinned ?? false,
+                itemName: formData.itemName,
+                targetAmount: selectedItem.stockAmount,
+                file: formData.imageFile,
+            },
+                storeId
+        );
 
         if (result.error) {
             console.error("Failed to update item:", result.error);
@@ -100,7 +119,6 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
             return;
         }
 
-        // 목록 리프레시
         await refetch();
         setShowSaveAlert(false);
         handleCloseModal();
@@ -108,28 +126,31 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
 
     const handleToggleFavorite = async () => {
         if (!selectedItem) return;
+        if (!storeId) {
+            console.error("storeId is missing");
+            return;
+        }
 
         const newPinnedState = !(selectedItem.isPinned ?? false);
-
-        // 낙관적 업데이트 - 모달 상태
         setSelectedItem({ ...selectedItem, isPinned: newPinnedState });
 
-        const result = await updateItem(selectedItem.itemId, {
-            bufferAmount: selectedItem.bufferAmount,
-            imageId: selectedItem.imageId,
-            isPinned: newPinnedState,
-            itemName: selectedItem.itemName,
-            targetAmount: 0,
-        });
+        const result = await updateItem(
+            selectedItem.itemId,
+            {
+                bufferAmount: selectedItem.bufferAmount,
+                isPinned: newPinnedState,
+                itemName: selectedItem.itemName,
+                targetAmount: 0,
+            },
+            storeId
+        );
 
         if (result.error) {
-            // 실패 시 롤백
             setSelectedItem({ ...selectedItem, isPinned: !newPinnedState });
             console.error("Failed to toggle favorite:", result.error);
             return;
         }
 
-        // 목록 로컬 업데이트 (refetch 시 isLoading이 true가 되어 모달이 닫히는 문제 방지)
         updateItemLocally?.(selectedItem.itemId, { isPinned: newPinnedState });
     };
 
@@ -139,8 +160,12 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
 
     const handleDeleteConfirm = async () => {
         if (!selectedItem) return;
+        if (!storeId) {
+            console.error("storeId is missing");
+            return;
+        }
 
-        const result = await deleteItem(selectedItem.itemId);
+        const result = await deleteItem(selectedItem.itemId, storeId);
 
         if (result.error) {
             console.error("Failed to delete item:", result.error);
@@ -148,14 +173,12 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
             return;
         }
 
-        // 목록 리프레시
         await refetch();
         setShowDeleteAlert(false);
         handleCloseModal();
     };
 
     return {
-        // State
         modalOpen,
         modalMode,
         selectedItem,
@@ -163,7 +186,6 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
         showSaveAlert,
         showDeleteAlert,
         isLoading,
-        // Handlers
         handleOpenCreateModal,
         handleOpenDetailModal,
         handleCloseModal,
@@ -174,8 +196,9 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
         handleSaveConfirm,
         handleDelete,
         handleDeleteConfirm,
-        // Alert setters
         setShowSaveAlert,
         setShowDeleteAlert,
     };
 }
+
+

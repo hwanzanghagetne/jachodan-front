@@ -1,11 +1,12 @@
 "use client";
 
-
-import { useItemListStore } from "@/stores/itemListStore";
+import { useEffect, useState } from "react";
+import type { KeyboardEvent } from "react";
+import { LayoutGrid, LayoutList } from "lucide-react";
 import ListPageHeader from "@/components/common/ListPageHeader";
-import { LayoutList, LayoutGrid } from "lucide-react";
-import { ViewMode } from "@/types/item";
 import { FilterType } from "@/lib/utils/item";
+import { useItemListStore } from "@/stores/itemListStore";
+import { ViewMode } from "@/types/item";
 
 interface ItemListHeaderProps {
     filterType: FilterType;
@@ -13,8 +14,31 @@ interface ItemListHeaderProps {
 }
 
 export default function ItemListHeader({ filterType, setFilterType }: ItemListHeaderProps) {
-    const { searchQuery, setSearchQuery, excludeZero, setExcludeZero, viewMode, setViewMode } = useItemListStore();
+    const {
+        searchQuery,
+        setSearchQuery,
+        excludeZero,
+        setExcludeZero,
+        viewMode,
+        setViewMode,
+    } = useItemListStore();
+    const [inputValue, setInputValue] = useState(searchQuery);
 
+    useEffect(() => {
+        setInputValue(searchQuery);
+    }, [searchQuery]);
+
+    const handleSearchChange = (value: string) => {
+        setInputValue(value);
+        if (!value) {
+            setSearchQuery("");
+        }
+    };
+
+    const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+        if (event.key !== "Enter") return;
+        setSearchQuery(inputValue.trim());
+    };
 
     const filterOptions: Array<{ value: FilterType; label: string }> = [
         { value: "all", label: "전체보기" },
@@ -23,7 +47,6 @@ export default function ItemListHeader({ filterType, setFilterType }: ItemListHe
         { value: "favorite", label: "즐겨찾기" },
         { value: "deadStock", label: "악성재고" },
     ];
-
 
     const viewModeOptions: Array<{
         mode: ViewMode;
@@ -51,8 +74,9 @@ export default function ItemListHeader({ filterType, setFilterType }: ItemListHe
             onFilterChange={setFilterType}
             filterPlaceholder="상품필터"
             searchLabel="검색"
-            searchValue={searchQuery}
-            onSearchChange={setSearchQuery}
+            searchValue={inputValue}
+            onSearchChange={handleSearchChange}
+            onSearchKeyDown={handleSearchKeyDown}
             searchPlaceholder="상품명 검색"
             checkboxOptions={checkboxOptions}
             viewMode={viewMode}

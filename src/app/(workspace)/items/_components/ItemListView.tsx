@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ItemListItem } from "@/types/item";
 import FavoriteButton from "@/components/common/FavoriteButton";
 import StockInfo from "@/components/common/StockInfo";
@@ -12,12 +13,17 @@ interface ItemListViewProps {
 }
 
 export default function ItemListView({ item, onToggleFavorite, onStockInOut, onStockAdjust }: ItemListViewProps) {
+    const imageUrl = item.imageId ? `/api/backend/img/find/${item.imageId}` : null;
+
     return (
         <>
-            {/* 왼쪽 섹션: 이미지 + 아이템명 */}
             <div className="flex items-center gap-4 flex-1">
-                <div className="w-16 h-16 bg-muted rounded-md flex items-center justify-center text-xs text-muted-foreground shrink-0">
-                    {item.imageId ? "이미지" : "No"}
+                <div className="relative w-16 h-16 bg-muted rounded-md flex items-center justify-center text-xs text-muted-foreground shrink-0 overflow-hidden">
+                    {imageUrl ? (
+                        <Image src={imageUrl} alt={item.itemName} fill className="object-cover" unoptimized />
+                    ) : (
+                        "No"
+                    )}
                 </div>
                 <div className="flex flex-col gap-1 min-w-0">
                     <div className="flex items-center gap-2">
@@ -28,12 +34,10 @@ export default function ItemListView({ item, onToggleFavorite, onStockInOut, onS
                 </div>
             </div>
 
-            {/* 중간 섹션: 입고요청 메시지 */}
             <div className="flex-1 flex items-center justify-center">
                 <ItemRequestIndicator item={item} variant="list" />
             </div>
 
-            {/* 오른쪽 섹션: 재고 수량 조절 */}
             <div className="flex-1 flex items-center justify-end">
                 <StockControl
                     itemName={item.itemName}

@@ -12,15 +12,19 @@ import type {
     StockAdjustResponse,
 } from "@/types/item";
 
-// 임시 storeId (추후 실제 로그인 사용자의 storeId로 교체)
-const DEFAULT_STORE_ID = 1;
+function ensureStoreId(storeId?: number) {
+    if (!storeId) {
+        throw new Error("storeId is required");
+    }
+    return storeId;
+}
 
 /**
  * 아이템 목록 조회
  * GET /stores/{storeId}/items
  */
 export async function getItems(params: Partial<GetItemsParams> = {}) {
-    const storeId = params.storeId ?? DEFAULT_STORE_ID;
+    const storeId = ensureStoreId(params.storeId);
     const queryParams = new URLSearchParams();
 
     if (params.excludeZero) queryParams.append("excludeZero", "true");
@@ -43,9 +47,9 @@ export async function getItems(params: Partial<GetItemsParams> = {}) {
  */
 export async function createItem(
     data: CreateItemRequest,
-    storeId: number = DEFAULT_STORE_ID
+    storeId: number
 ) {
-    return api.post<CreateItemResponse>(`/stores/${storeId}/items`, data);
+    return api.post<CreateItemResponse>(`/stores/${ensureStoreId(storeId)}/items`, data);
 }
 
 /**
@@ -54,9 +58,9 @@ export async function createItem(
  */
 export async function getItemDetail(
     itemId: number,
-    storeId: number = DEFAULT_STORE_ID
+    storeId: number
 ) {
-    return api.get<ItemDetailResponse>(`/stores/${storeId}/items/${itemId}`);
+    return api.get<ItemDetailResponse>(`/stores/${ensureStoreId(storeId)}/items/${itemId}`);
 }
 
 /**
@@ -66,9 +70,9 @@ export async function getItemDetail(
 export async function updateItem(
     itemId: number,
     data: UpdateItemRequest,
-    storeId: number = DEFAULT_STORE_ID
+    storeId: number
 ) {
-    return api.put<void>(`/stores/${storeId}/items/${itemId}`, data);
+    return api.put<void>(`/stores/${ensureStoreId(storeId)}/items/${itemId}`, data);
 }
 
 /**
@@ -77,9 +81,9 @@ export async function updateItem(
  */
 export async function deleteItem(
     itemId: number,
-    storeId: number = DEFAULT_STORE_ID
+    storeId: number
 ) {
-    return api.delete<void>(`/stores/${storeId}/items/${itemId}`);
+    return api.delete<void>(`/stores/${ensureStoreId(storeId)}/items/${itemId}`);
 }
 
 /**
@@ -88,9 +92,9 @@ export async function deleteItem(
  */
 export async function toggleItemPin(
     itemId: number,
-    storeId: number = DEFAULT_STORE_ID
+    storeId: number
 ) {
-    return api.patch<void>(`/stores/${storeId}/items/${itemId}/pin`);
+    return api.patch<void>(`/stores/${ensureStoreId(storeId)}/items/${itemId}/pin`);
 }
 
 /**
@@ -100,10 +104,10 @@ export async function toggleItemPin(
 export async function stockIn(
     itemId: number,
     data: StockInOutRequest,
-    storeId: number = DEFAULT_STORE_ID
+    storeId: number
 ) {
     return api.post<StockInOutResponse>(
-        `/stores/${storeId}/items/${itemId}/stock/in`,
+        `/stores/${ensureStoreId(storeId)}/items/${itemId}/stock/in`,
         data,
         { asJson: true }
     );
@@ -116,10 +120,10 @@ export async function stockIn(
 export async function stockOut(
     itemId: number,
     data: StockInOutRequest,
-    storeId: number = DEFAULT_STORE_ID
+    storeId: number
 ) {
     return api.post<StockInOutResponse>(
-        `/stores/${storeId}/items/${itemId}/stock/out`,
+        `/stores/${ensureStoreId(storeId)}/items/${itemId}/stock/out`,
         data,
         { asJson: true }
     );
@@ -132,10 +136,10 @@ export async function stockOut(
 export async function stockAdjust(
     itemId: number,
     data: StockAdjustRequest,
-    storeId: number = DEFAULT_STORE_ID
+    storeId: number
 ) {
     return api.post<StockAdjustResponse>(
-        `/stores/${storeId}/items/${itemId}/stock/adjust`,
+        `/stores/${ensureStoreId(storeId)}/items/${itemId}/stock/adjust`,
         data,
         { asJson: true }
     );

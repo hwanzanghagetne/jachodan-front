@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { ItemListItem, ItemFilter } from "@/types/item";
 import { getItems } from "@/lib/api";
+import { useSession } from "next-auth/react";
 
 interface UseItemDataParams {
     excludeZero?: boolean;
@@ -26,6 +27,7 @@ interface UseItemDataReturn {
     // 낙관적 업데이트 (로컬 상태만 변경)
     // TODO: [React Query 도입 시 제거] - React Query의 optimistic updates로 대체
     updateItemLocally: (itemId: number, updates: Partial<ItemListItem>) => void;
+    storeId?: number;
 }
 
 /**
@@ -46,6 +48,9 @@ export function useItemData({
     page = 1,
     size = 10,
 }: UseItemDataParams): UseItemDataReturn {
+    const { data: session, status } = useSession();
+    const storeId = session?.storeId;
+
     const [items, setItems] = useState<ItemListItem[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -57,12 +62,19 @@ export function useItemData({
     });
 
     const fetchItems = useCallback(async () => {
+        if (!storeId) {
+            setItems([]);
+            setPagination({ page: 1, size, totalElements: 0, totalPages: 0 });
+            setIsLoading(false);
+            return;
+        }
+
         setIsLoading(true);
         setError(null);
 
         try {
             const result = await getItems({
-                storeId: 1, // TODO: 세션에서 가져올 예정
+                storeId,
                 excludeZero,
                 filter,
                 keyword,
@@ -87,11 +99,14 @@ export function useItemData({
         } finally {
             setIsLoading(false);
         }
-    }, [excludeZero, filter, keyword, page, size]);
+    }, [storeId, excludeZero, filter, keyword, page, size]);
 
     useEffect(() => {
+        if (status === "loading") {
+            return;
+        }
         fetchItems();
-    }, [fetchItems]);
+    }, [fetchItems, status]);
 
     /**
      * 낙관적 업데이트 - 로컬 상태만 변경
@@ -113,5 +128,6 @@ export function useItemData({
         pagination,
         refetch: fetchItems,
         updateItemLocally,
+        storeId,
     };
 }
