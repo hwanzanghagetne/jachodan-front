@@ -14,17 +14,20 @@ interface AlbaDetailModalProps {
     alba: AlbaListItem | null;
     onClose: () => void;
     onEdit?: () => void;
+    onDelete?: () => void;
 }
 
-export default function AlbaDetailModal({ open, alba, onClose, onEdit }: AlbaDetailModalProps) {
+export default function AlbaDetailModal({ open, alba, onClose, onEdit, onDelete }: AlbaDetailModalProps) {
     const workDaysKey = alba?.workDays.join(",") ?? "";
     const [currentSlide, setCurrentSlide] = useState(0);
     const [prevWorkDaysKey, setPrevWorkDaysKey] = useState(workDaysKey);
+    const [imageLoadFailed, setImageLoadFailed] = useState(false);
 
     // workDays가 변경되면 슬라이드 초기화
     if (workDaysKey !== prevWorkDaysKey) {
         setCurrentSlide(0);
         setPrevWorkDaysKey(workDaysKey);
+        setImageLoadFailed(false);
     }
 
     const handleSlideChange = (direction: "prev" | "next") => {
@@ -71,6 +74,11 @@ export default function AlbaDetailModal({ open, alba, onClose, onEdit }: AlbaDet
                             수정
                         </Button>
                     )}
+                    {onDelete && (
+                        <Button variant="destructive" onClick={onDelete}>
+                            삭제
+                        </Button>
+                    )}
                     <Button onClick={onClose}>닫기</Button>
                 </>
             }
@@ -90,7 +98,16 @@ export default function AlbaDetailModal({ open, alba, onClose, onEdit }: AlbaDet
                 {/* 중앙: 프로필 이미지 */}
                 <div className="flex justify-center pb-4">
                     <div className="w-48 h-48 bg-muted rounded-full flex items-center justify-center">
-                        <span className="text-3xl font-bold text-muted-foreground">{alba.albaName.charAt(0)}</span>
+                        {alba.imageId && !imageLoadFailed ? (
+                            <img
+                                src={`/api/backend/img/find/${alba.imageId}`}
+                                alt={`${alba.albaName} 프로필`}
+                                className="w-48 h-48 rounded-full object-cover"
+                                onError={() => setImageLoadFailed(true)}
+                            />
+                        ) : (
+                            <span className="text-3xl font-bold text-muted-foreground">{alba.albaName.charAt(0)}</span>
+                        )}
                     </div>
                 </div>
 

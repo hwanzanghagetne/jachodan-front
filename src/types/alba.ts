@@ -10,6 +10,8 @@ export { ALBA_STATUS };
 // 알바 정보 + 근무 정보 (클라이언트에서 사용)
 export interface Alba extends Omit<AlbaBase, "storeId" | "imageId" | "createdAt" | "updatedAt" | "isActive" | "albaPhone"> {
     albaPhone: string;
+    albaEmail?: string;
+    imageId?: number;
     workDays: ScheduleDays[];
     workStatus?: WorkStatus;
 }
@@ -41,15 +43,18 @@ export const WORK_STATUS_FILTER_OPTIONS: FilterOption<WorkStatus | "전체">[] =
     ...WORK_STATUS.map((status) => ({ value: status, label: WORK_STATUS_LABEL[status] })),
 ];
 
-// GET /alba/list - API 원본 응답 아이템
+// GET /stores/{storeId}/albas - API 원본 응답 아이템
 export interface AlbaListItemResponse {
     albaId: number;
+    imageId?: number;
     albaName: string;
     albaPhone: string;
+    albaEmail?: string | null;
     albaStatus: AlbaStatus;
-    workDate: string;
-    workId: number;
-    workStatus: WorkStatus;
+    workDate?: string | null;
+    workId?: number | null;
+    workStatus?: WorkStatus | null;
+    scheduleTimes?: string | null;
 }
 
 // 클라이언트에서 사용하는 알바 리스트 아이템 (workDays 변환 포함)
@@ -57,12 +62,14 @@ export interface AlbaListItem extends AlbaListItemResponse {
     workDays: ScheduleDays[];
 }
 
-// POST /alba/register - 알바 등록 요청
+// POST /stores/{storeId}/albas - 알바 등록 요청
 export interface RegisterAlbaRequest {
     albaId?: number;
     albaName: string;
     albaPhone: string;
+    albaEmail?: string;
     albaStatus: string;
+    scheduleTimes?: string[];
     file?: File;
     imageId?: number;
     imagePath?: string;
@@ -71,7 +78,7 @@ export interface RegisterAlbaRequest {
     workId?: number;
 }
 
-// POST /alba/register - 알바 등록 응답
+// POST /stores/{storeId}/albas - 알바 등록 응답
 export interface RegisterAlbaResponse {
     albaId: number;
     albaName: string;

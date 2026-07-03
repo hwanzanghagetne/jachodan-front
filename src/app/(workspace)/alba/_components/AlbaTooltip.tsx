@@ -27,7 +27,15 @@ export default function AlbaTooltip({ alba, children }: AlbaTooltipProps) {
                     {/* 프로필 */}
                     <div className="flex items-center gap-3">
                         <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center shrink-0">
-                            <span className="text-lg font-bold text-muted-foreground">{alba.albaName.charAt(0)}</span>
+                            {alba.imageId ? (
+                                <img
+                                    src={`/api/backend/img/find/${alba.imageId}`}
+                                    alt={`${alba.albaName} 프로필`}
+                                    className="w-12 h-12 rounded-full object-cover"
+                                />
+                            ) : (
+                                <span className="text-lg font-bold text-muted-foreground">{alba.albaName.charAt(0)}</span>
+                            )}
                         </div>
                         <div>
                             <p className="font-semibold text-sm">{alba.albaName}</p>

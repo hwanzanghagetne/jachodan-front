@@ -24,7 +24,7 @@ export type { AlbaFormData };
 interface AlbaFormModalProps {
     open: boolean;
     onClose: () => void;
-    onSave: (data: AlbaFormData) => void;
+    onSave: (data: AlbaFormData) => Promise<boolean | void> | boolean | void;
     storeName: string;
     mode?: "create" | "edit";
     initialData?: AlbaFormData | null;
@@ -77,10 +77,8 @@ export default function AlbaFormModal({ open, onClose, onSave, storeName, mode =
     };
 
     const formatPhoneNumber = (value: string) => {
-        // 숫자만 추출
         const numbers = value.replace(/[^\d]/g, "");
 
-        // 010-0000-0000 형식으로 변환
         if (numbers.length <= 3) {
             return numbers;
         } else if (numbers.length <= 7) {
@@ -102,9 +100,11 @@ export default function AlbaFormModal({ open, onClose, onSave, storeName, mode =
         }));
     };
 
-    const handleSave = () => {
-        onSave(formData);
-        setShowAlert(true);
+    const handleSave = async () => {
+        const saved = await Promise.resolve(onSave(formData));
+        if (saved !== false) {
+            setShowAlert(true);
+        }
     };
 
     const handleAlertClose = () => {
@@ -149,7 +149,6 @@ export default function AlbaFormModal({ open, onClose, onSave, storeName, mode =
                 }
             >
                 <div className="space-y-4" onClick={(e) => e.stopPropagation()}>
-                    {/* 프로필 이미지 업로드 */}
                     <ClickableImageUpload
                         imagePreview={imagePreview}
                         onImageChange={handleImageChange}
@@ -159,7 +158,6 @@ export default function AlbaFormModal({ open, onClose, onSave, storeName, mode =
                         id="alba-profile-image"
                     />
 
-                    {/* 이름 입력 */}
                     <div className="space-y-2">
                         <Label htmlFor="albaName">이름</Label>
                         <Input
@@ -170,7 +168,6 @@ export default function AlbaFormModal({ open, onClose, onSave, storeName, mode =
                         />
                     </div>
 
-                    {/* 연락처 입력 */}
                     <div className="space-y-2">
                         <Label htmlFor="albaPhone">연락처</Label>
                         <Input
@@ -182,7 +179,6 @@ export default function AlbaFormModal({ open, onClose, onSave, storeName, mode =
                         />
                     </div>
 
-                    {/* 근무요일 선택 */}
                     <div className="space-y-2">
                         <Label>근무요일</Label>
                         <WorkDayDisplay
@@ -195,7 +191,6 @@ export default function AlbaFormModal({ open, onClose, onSave, storeName, mode =
                         />
                     </div>
 
-                    {/* 이메일 입력 */}
                     <div className="space-y-2">
                         <Label htmlFor="albaEmail">이메일</Label>
                         <Input
@@ -225,3 +220,4 @@ export default function AlbaFormModal({ open, onClose, onSave, storeName, mode =
         </div>
     );
 }
+
