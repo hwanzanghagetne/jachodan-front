@@ -1,4 +1,13 @@
-export type LoginType = "KAKAO" | "NAVER" | "GOOGLE" | "EMAIL";
+export type LoginType = "KAKAO" | "GOOGLE" | "EMAIL";
+
+// GET /users/{userId}
+export interface UserDetailResponse {
+    userId: number;
+    userName: string;
+    userMail: string;
+    userPhone?: string;
+    providers: string[];
+}
 // 가게 계정(사장님)
 export interface User {
     userId: number;

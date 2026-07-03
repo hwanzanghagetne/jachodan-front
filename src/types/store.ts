@@ -6,3 +6,12 @@ export interface Store {
     createdAt: string;
     updatedAt?: string;
 }
+
+// GET /stores/{storeId}
+export interface StoreDetailResponse {
+    storeId: number;
+    storeName: string;
+    storeAdd1?: string;
+    storeAdd2?: string;
+    storeTel?: string;
+}

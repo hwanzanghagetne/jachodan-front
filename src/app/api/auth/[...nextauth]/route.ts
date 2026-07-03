@@ -2,35 +2,69 @@ import NextAuth from "next-auth";
 import type { NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import KakaoProvider from "next-auth/providers/kakao";
+import CredentialsProvider from "next-auth/providers/credentials";
 
 const BACKEND_URL = process.env.BACKEND_API_URL || "http://localhost:8080";
 
 export const authOptions: NextAuthOptions = {
     providers: [
-        {
-            id: "naver",
-            name: "Naver",
-            type: "oauth",
-            clientId: process.env.NAVER_CLIENT_ID!,
-            clientSecret: process.env.NAVER_CLIENT_SECRET!,
-            authorization: {
-                url: "https://nid.naver.com/oauth2.0/authorize",
-                params: { scope: "" },
+        CredentialsProvider({
+            name: "credentials",
+            credentials: {
+                email: { label: "Email", type: "text" },
+                password: { label: "Password", type: "password" },
             },
-            token: "https://nid.naver.com/oauth2.0/token",
-            userinfo: "https://openapi.naver.com/v1/nid/me",
-            profile(profile) {
-                return {
-                    id: profile.response.id,
-                    name: profile.response.name,
-                    email: profile.response.email,
-                    image: profile.response.profile_image,
-                };
+            async authorize(credentials) {
+                const email = credentials?.email?.trim();
+                const password = credentials?.password;
+
+                if (!email || !password) {
+                    return null;
+                }
+
+                try {
+                    const localRes = await fetch(`${BACKEND_URL}/auth/local/login`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ email, password }),
+                    });
+
+                    if (!localRes.ok) {
+                        const errorBody = await localRes.text();
+                        console.error("local/login failed:", localRes.status, errorBody);
+                        return null;
+                    }
+
+                    const localData = await localRes.json();
+                    const sessionId = extractSessionIdFromHeaders(localRes.headers);
+                    if (!sessionId || !localData?.storeId) {
+                        console.error("local/login succeeded but session/store is missing");
+                        return null;
+                    }
+
+                    return {
+                        id: String(localData.userId),
+                        name: localData.userName,
+                        email,
+                        provider: "LOCAL",
+                        userId: localData.userId,
+                        storeId: localData.storeId,
+                        backendSessionId: sessionId,
+                    };
+                } catch (error) {
+                    console.error("local/login error:", error);
+                    return null;
+                }
             },
-        },
+        }),
         KakaoProvider({
             clientId: process.env.KAKAO_CLIENT_ID!,
             clientSecret: process.env.KAKAO_CLIENT_SECRET!,
+            authorization: {
+                params: {
+                    scope: "profile_nickname account_email",
+                },
+            },
         }),
         GoogleProvider({
             clientId: process.env.GOOGLE_CLIENT_ID!,
@@ -44,56 +78,55 @@ export const authOptions: NextAuthOptions = {
             }
 
             try {
-                // 1) Spring 백엔드에 provider + accessToken 전달 → 티켓 발급
-                const params = new URLSearchParams({
-                    provider: account.provider.toUpperCase(),
-                    accessToken: account.access_token,
-                });
-
                 const completeRes = await fetch(
                     `${BACKEND_URL}/auth/social/complete`,
                     {
                         method: "POST",
-                        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                        body: params.toString(),
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            provider: account.provider.toUpperCase(),
+                            accessToken: account.access_token,
+                        }),
                     }
                 );
 
+                if (completeRes.status === 202) {
+                    const signupData = await completeRes.json();
+                    const params = new URLSearchParams({
+                        provider: account.provider,
+                        socialToken: signupData.signupToken ?? "",
+                    });
+
+                    if (signupData.email) params.set("email", signupData.email);
+                    if (signupData.displayName) params.set("name", signupData.displayName);
+
+                    return `/signup?${params.toString()}`;
+                }
+
                 if (!completeRes.ok) {
-                    console.error("social/complete failed:", completeRes.status);
+                    const errorBody = await completeRes.text();
+                    console.error("social/complete failed:", completeRes.status, errorBody);
+                    if (account.provider === "kakao" && completeRes.status === 400) {
+                        return "/login?error=KakaoConsentRequired";
+                    }
                     return false;
                 }
 
                 const completeData = await completeRes.json();
-                if (!completeData.success || !completeData.ticketKey) {
-                    console.error("social/complete returned failure:", completeData);
+
+                const sessionId = extractSessionIdFromHeaders(completeRes.headers);
+                if (!sessionId) {
+                    console.error("social/complete succeeded but JSESSIONID is missing");
                     return false;
                 }
-
-                // 2) 티켓 소비 → Spring 세션 생성
-                const consumeRes = await fetch(
-                    `${BACKEND_URL}/auth/social/consume?key=${completeData.ticketKey}`,
-                    { method: "GET" }
-                );
-
-                if (!consumeRes.ok) {
-                    console.error("social/consume failed:", consumeRes.status);
-                    return false;
+                if (!completeData?.storeId) {
+                    console.error("social/complete succeeded but storeId is missing");
+                    return "/signup?reason=store_required";
                 }
 
-                const consumeData = await consumeRes.json();
-                if (!consumeData.success) {
-                    console.error("social/consume returned failure:", consumeData);
-                    return false;
-                }
-
-                // 3) Set-Cookie에서 JSESSIONID 추출
-                const setCookie = consumeRes.headers.get("set-cookie");
-                const sessionId = extractSessionId(setCookie);
-
-                // account에 임시 저장 (jwt 콜백에서 사용)
                 (account as Record<string, unknown>).backendSessionId = sessionId;
-                (account as Record<string, unknown>).storeId = consumeData.storeId;
+                (account as Record<string, unknown>).storeId = completeData.storeId;
+                (account as Record<string, unknown>).userId = completeData.userId;
 
                 return true;
             } catch (error) {
@@ -102,20 +135,33 @@ export const authOptions: NextAuthOptions = {
             }
         },
 
-        async jwt({ token, account }) {
+        async jwt({ token, account, user }) {
             if (account) {
                 token.accessToken = account.access_token;
-                token.provider = account.provider;
-                token.backendSessionId = (account as Record<string, unknown>).backendSessionId as string | undefined;
-                token.storeId = (account as Record<string, unknown>).storeId as number | undefined;
+                if (account.provider === "credentials") {
+                    const authUser = user as unknown as Record<string, unknown> | undefined;
+                    token.provider = (authUser?.provider as string | undefined) ?? "LOCAL";
+                    token.backendSessionId = authUser?.backendSessionId as string | undefined;
+                    token.storeId = authUser?.storeId as number | undefined;
+                    token.userId = authUser?.userId as number | undefined;
+                } else {
+                    token.provider = account.provider;
+                    token.backendSessionId = (account as Record<string, unknown>).backendSessionId as string | undefined;
+                    token.storeId = (account as Record<string, unknown>).storeId as number | undefined;
+                    token.userId = (account as Record<string, unknown>).userId as number | undefined;
+                }
             }
             return token;
         },
 
         async session({ session, token }) {
             session.provider = token.provider;
-            session.backendSessionId = token.backendSessionId;
-            session.storeId = token.storeId;
+            const hasBackendSession =
+                typeof token.backendSessionId === "string" &&
+                token.backendSessionId.length > 0;
+            session.backendSessionId = hasBackendSession ? token.backendSessionId : undefined;
+            session.storeId = hasBackendSession ? token.storeId : undefined;
+            session.userId = hasBackendSession ? token.userId : undefined;
             return session;
         },
 
@@ -129,14 +175,52 @@ export const authOptions: NextAuthOptions = {
         signIn: "/login",
         error: "/login",
     },
+    events: {
+        async signOut(message) {
+            const backendSessionId =
+                typeof message.token?.backendSessionId === "string"
+                    ? message.token.backendSessionId
+                    : undefined;
+
+            if (!backendSessionId) return;
+
+            try {
+                await fetch(`${BACKEND_URL}/auth/session/logout`, {
+                    method: "POST",
+                    headers: {
+                        Cookie: `JSESSIONID=${backendSessionId}`,
+                    },
+                });
+            } catch (error) {
+                console.error("backend logout failed:", error);
+            }
+        },
+    },
 };
 
 function extractSessionId(setCookie: string | null): string | undefined {
     if (!setCookie) return undefined;
-    const match = setCookie.match(/JSESSIONID=([^;]+)/);
+    const match = setCookie.match(/JSESSIONID=([^;,\s]+)/);
     return match?.[1];
+}
+
+function extractSessionIdFromHeaders(headers: Headers): string | undefined {
+    const extendedHeaders = headers as Headers & {
+        getSetCookie?: () => string[];
+    };
+
+    if (typeof extendedHeaders.getSetCookie === "function") {
+        const cookies = extendedHeaders.getSetCookie();
+        for (const cookie of cookies) {
+            const sessionId = extractSessionId(cookie);
+            if (sessionId) return sessionId;
+        }
+    }
+
+    return extractSessionId(headers.get("set-cookie"));
 }
 
 const handler = NextAuth(authOptions);
 
 export { handler as GET, handler as POST };
+

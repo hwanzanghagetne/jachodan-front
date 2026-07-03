@@ -5,6 +5,7 @@ declare module "next-auth" {
         provider?: string;
         backendSessionId?: string;
         storeId?: number;
+        userId?: number;
     }
 }
 
@@ -14,5 +15,6 @@ declare module "next-auth/jwt" {
         accessToken?: string;
         backendSessionId?: string;
         storeId?: number;
+        userId?: number;
     }
 }
