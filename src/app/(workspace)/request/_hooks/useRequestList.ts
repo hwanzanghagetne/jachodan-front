@@ -4,10 +4,14 @@ import { useState, useCallback, useEffect } from "react";
 import { type RequestType, type RequestStatus, type RequestListItem } from "@/types/item";
 import { getRequests, updateRequestStatus } from "@/lib/api";
 import { toast } from "sonner";
+import { useSession } from "next-auth/react";
 
 const PAGE_SIZE = 10;
 
 export function useRequestList() {
+    const { data: session } = useSession();
+    const storeId = session?.storeId;
+
     const [typeFilter, setTypeFilter] = useState<RequestType | "ALL">("ALL");
     const [searchValue, setSearchValue] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
@@ -17,12 +21,19 @@ export function useRequestList() {
     const [error, setError] = useState<string | null>(null);
 
     const fetchRequests = useCallback(async () => {
+        if (!storeId) {
+            setRequests([]);
+            setTotalPages(0);
+            setIsLoading(false);
+            return;
+        }
+
         setIsLoading(true);
         setError(null);
 
         try {
             const result = await getRequests({
-                storeId: 1, // TODO: 세션에서 가져올 예정
+                storeId,
                 page: currentPage,
                 size: PAGE_SIZE,
                 type: typeFilter === "ALL" ? undefined : typeFilter,
@@ -49,7 +60,7 @@ export function useRequestList() {
         } finally {
             setIsLoading(false);
         }
-    }, [currentPage, typeFilter, searchValue]);
+    }, [storeId, currentPage, typeFilter, searchValue]);
 
     useEffect(() => {
         fetchRequests();
@@ -71,12 +82,21 @@ export function useRequestList() {
     };
 
     const handleRequestStatusChange = async (requestId: number, newStatus: RequestStatus) => {
+        if (!storeId) {
+            toast.error("매장 정보를 확인할 수 없습니다.");
+            return;
+        }
+
         const result = await updateRequestStatus(requestId, {
             requestStatus: newStatus,
-        });
+        }, storeId);
 
         if (result.error) {
-            toast.error("요청 상태 변경에 실패했습니다.");
+            // 백엔드 에러 메시지는 "CODE: 메시지" 형태로 내려온다. 코드를 떼고 실제 상황에 맞는 메시지를 보여준다.
+            const message = result.error.includes(": ")
+                ? result.error.split(": ").slice(1).join(": ")
+                : result.error;
+            toast.error(message || "요청 상태 변경에 실패했습니다.");
             return;
         }
 
