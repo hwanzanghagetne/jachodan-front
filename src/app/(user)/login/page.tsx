@@ -1,41 +1,105 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { signIn } from "next-auth/react";
-import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { FormEvent, Suspense, useState } from "react";
 
 function LoginContent() {
     const searchParams = useSearchParams();
     const error = searchParams.get("error");
 
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [localError, setLocalError] = useState<string | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const handleLocalLogin = async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        setLocalError(null);
+
+        if (!email.trim() || !password) {
+            setLocalError("이메일과 비밀번호를 입력해주세요.");
+            return;
+        }
+
+        try {
+            setIsSubmitting(true);
+            const result = await signIn("credentials", {
+                email: email.trim(),
+                password,
+                redirect: false,
+                callbackUrl: "/home",
+            });
+
+            if (!result || result.error) {
+                setLocalError("이메일 또는 비밀번호가 올바르지 않습니다.");
+                return;
+            }
+
+            window.location.href = result.url || "/home";
+        } catch {
+            setLocalError("로그인 중 오류가 발생했습니다.");
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
     return (
         <div className="flex items-center justify-center p-6 pt-14">
             <div className="flex flex-col items-center w-full max-w-sm gap-4">
                 <div className="mb-4 text-2xl font-bold">로그인</div>
-                <Image src="/logo-temp.jpeg" alt="재고키퍼 로고" width={180} height={180} priority />
 
                 {error && (
                     <div className="w-full p-3 text-sm text-destructive bg-destructive/10 rounded-md">
                         {error === "OAuthCallback" && "소셜 로그인에 실패했습니다. 다시 시도해주세요."}
                         {error === "AccessDenied" && "접근이 거부되었습니다."}
-                        {!["OAuthCallback", "AccessDenied"].includes(error) && "로그인 중 오류가 발생했습니다."}
+                        {error === "KakaoConsentRequired" && "카카오 이메일 동의 후 다시 시도해주세요."}
+                        {error === "CredentialsSignin" && "이메일 또는 비밀번호가 올바르지 않습니다."}
+                        {![
+                            "OAuthCallback",
+                            "AccessDenied",
+                            "KakaoConsentRequired",
+                            "CredentialsSignin",
+                        ].includes(error) && "로그인 중 오류가 발생했습니다."}
                     </div>
                 )}
 
-                <div className="flex flex-col w-full gap-3">
-                    <Button
-                        type="button"
-                        size="lg"
-                        className="w-full bg-[#03C75A] hover:bg-[#02b351] text-white"
-                        onClick={() => signIn("naver", { callbackUrl: "/home" })}
-                    >
-                        네이버로 로그인
+                <form className="flex flex-col w-full gap-2" onSubmit={handleLocalLogin}>
+                    <Input
+                        type="email"
+                        placeholder="이메일"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        autoComplete="email"
+                    />
+                    <Input
+                        type="password"
+                        placeholder="비밀번호"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        autoComplete="current-password"
+                    />
+                    <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+                        {isSubmitting ? "로그인 중..." : "이메일로 로그인"}
                     </Button>
+                </form>
 
+                {localError && (
+                    <div className="w-full p-3 text-sm text-destructive bg-destructive/10 rounded-md">
+                        {localError}
+                    </div>
+                )}
+
+                <div className="w-full">
+                    <Separator className="my-2" />
+                    <p className="text-xs text-center text-muted-foreground">또는 소셜 로그인</p>
+                </div>
+
+                <div className="flex flex-col w-full gap-3">
                     <Button
                         type="button"
                         size="lg"
@@ -72,3 +136,4 @@ export default function Login() {
         </Suspense>
     );
 }
+

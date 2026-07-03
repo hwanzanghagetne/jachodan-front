@@ -6,6 +6,9 @@ export const loginSchema = z.object({
 
 export const signupSchema = z.object({
   email: z.string().email("이메일 형식을 확인해주세요."),
+  password: z
+    .union([z.literal(""), z.string().min(8, "비밀번호는 8자 이상이어야 합니다.").max(72)])
+    .optional(),
   userName: z.string().min(2, "이름을 2글자 이상 작성해주세요.").max(10, "이름은 10글자 미만입니다."),
   userPhone: z
     .string()

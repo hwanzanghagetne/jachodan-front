@@ -5,26 +5,47 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { signupSchema, SignupValues } from "@/lib/schemas/user.schema";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useSession } from "next-auth/react";
+import { signIn } from "next-auth/react";
 import Link from "next/link";
+import Script from "next/script";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { UserFormField } from "../_components/UserFormField";
 import { toast } from "sonner";
 import { useUserFormError } from "@/hooks/useUserFormError";
+import { formatPhoneNumber } from "@/lib/utils/phone";
+
+interface DaumPostcodeData {
+    address: string;
+    roadAddress: string;
+    jibunAddress: string;
+    zonecode: string;
+}
+
+declare global {
+    interface Window {
+        daum?: {
+            Postcode: new (options: { oncomplete: (data: DaumPostcodeData) => void }) => { open: () => void };
+        };
+    }
+}
 
 function SignupForm() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { data: session } = useSession();
 
-    const isSocialSignup = !!searchParams.get("provider");
+    const socialToken = searchParams.get("socialToken") || "";
+    const socialProvider = searchParams.get("provider") || "";
+    const socialEmail = searchParams.get("email") || "";
+    const socialName = searchParams.get("name") || "";
+    const isSocialSignup = Boolean(socialToken);
 
     const {
         register,
         handleSubmit,
         setValue,
+        setFocus,
         getValues,
         formState: { errors },
     } = useForm<SignupValues>({
@@ -32,6 +53,7 @@ function SignupForm() {
         shouldFocusError: true,
         defaultValues: {
             email: "",
+            password: "",
             userName: "",
             userPhone: "",
             storeName: "",
@@ -42,11 +64,11 @@ function SignupForm() {
     });
 
     useEffect(() => {
-        if (isSocialSignup && session?.user) {
-            if (session.user.email) setValue("email", session.user.email);
-            if (session.user.name) setValue("userName", session.user.name);
+        if (isSocialSignup) {
+            if (socialEmail) setValue("email", socialEmail);
+            if (socialName) setValue("userName", socialName);
         }
-    }, [isSocialSignup, session, setValue]);
+    }, [isSocialSignup, socialEmail, socialName, setValue]);
 
     const [isCodeSent, setIsCodeSent] = useState(false);
     const [verificationCode, setVerificationCode] = useState("");
@@ -146,22 +168,80 @@ function SignupForm() {
         }
     };
 
+    const handleSearchAddress = () => {
+        if (!window.daum?.Postcode) {
+            toast.error("주소 검색을 불러오는 중입니다. 잠시 후 다시 시도해주세요.");
+            return;
+        }
+
+        new window.daum.Postcode({
+            oncomplete: (data) => {
+                setValue("storeAdd", data.roadAddress || data.address, { shouldValidate: true });
+                setFocus("storeDetailAdd");
+            },
+        }).open();
+    };
+
     const { showErrors } = useUserFormError<SignupValues>({
         title: "입력 정보를 확인해주세요",
         duration: 5000,
     });
 
     const onSubmit = async (values: SignupValues) => {
+        if (!isSocialSignup && !values.password) {
+            toast.error("비밀번호를 입력해주세요.");
+            return;
+        }
+
         try {
-            const res = await fetch("/api/backend/auth/signup", {
+            const endpoint = isSocialSignup
+                ? "/api/backend/onboarding/social-owner-signup"
+                : "/api/backend/onboarding/owner-signup";
+
+            const body = isSocialSignup
+                ? {
+                    signupToken: socialToken,
+                    account: {
+                        userName: values.userName,
+                        userPhone: values.userPhone,
+                    },
+                    store: {
+                        storeName: values.storeName,
+                        storeTel: values.storeCall,
+                        storeAdd1: values.storeAdd,
+                        storeAdd2: values.storeDetailAdd,
+                    },
+                }
+                : {
+                    account: {
+                        email: values.email,
+                        password: values.password,
+                        userName: values.userName,
+                        userPhone: values.userPhone,
+                    },
+                    store: {
+                        storeName: values.storeName,
+                        storeTel: values.storeCall,
+                        storeAdd1: values.storeAdd,
+                        storeAdd2: values.storeDetailAdd,
+                    },
+                };
+
+            const res = await fetch(endpoint, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(values),
+                body: JSON.stringify(body),
             });
 
             if (!res.ok) {
                 const data = await res.json().catch(() => null);
                 toast.error(data?.message || "회원가입에 실패했습니다.");
+                return;
+            }
+
+            if (isSocialSignup && socialProvider) {
+                toast.success("추가 정보가 등록되었습니다. 로그인합니다.");
+                await signIn(socialProvider, { callbackUrl: "/home" });
                 return;
             }
 
@@ -174,10 +254,20 @@ function SignupForm() {
 
     return (
         <div className="flex items-center justify-center p-6 pt-14">
+            <Script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" strategy="afterInteractive" />
             <div className="flex flex-col items-center w-full max-w-sm gap-4">
-                <div className="text-2xl font-bold">회원가입</div>
+                <div className="text-2xl font-bold">{isSocialSignup ? "추가 정보 입력" : "회원가입"}</div>
 
-                <form className="flex flex-col w-full gap-4" onSubmit={handleSubmit(onSubmit, showErrors)}>
+                {isSocialSignup && (
+                    <p className="text-sm text-center text-muted-foreground">
+                        소셜 로그인 인증이 완료되었습니다. 서비스 이용에 필요한 점주/매장 정보를 입력해주세요.
+                    </p>
+                )}
+
+                <form className="flex flex-col w-full gap-4" autoComplete="off" onSubmit={handleSubmit(onSubmit, showErrors)}>
+                    <input type="text" name="fake-username" autoComplete="username" tabIndex={-1} className="hidden" aria-hidden="true" />
+                    <input type="password" name="fake-password" autoComplete="current-password" tabIndex={-1} className="hidden" aria-hidden="true" />
+
                     <div className="flex flex-col gap-1">
                         <label htmlFor="email" className="text-sm font-medium">
                             이메일<span className="pl-1 text-destructive">*</span>
@@ -188,6 +278,7 @@ function SignupForm() {
                                 type="email"
                                 placeholder="email@mail.com"
                                 disabled={isSocialSignup}
+                                autoComplete="section-signup email"
                                 {...register("email")}
                             />
                             {!isSocialSignup && (
@@ -202,10 +293,27 @@ function SignupForm() {
                                 </Button>
                             )}
                         </div>
+                        {isSocialSignup && (
+                            <p className="text-xs text-muted-foreground">
+                                소셜 계정에서 인증된 이메일입니다.
+                            </p>
+                        )}
                         {errors.email?.message && (
                             <p className="text-sm text-destructive">{errors.email.message}</p>
                         )}
                     </div>
+
+                    {!isSocialSignup && (
+                        <UserFormField
+                            label="비밀번호"
+                            type="password"
+                            register={register("password")}
+                            placeholder="8자 이상 입력"
+                            error={errors.password?.message}
+                            autoComplete="section-signup new-password"
+                            required
+                        />
+                    )}
 
                     {!isSocialSignup && isCodeSent && (
                         <div className="flex flex-col gap-2">
@@ -226,6 +334,7 @@ function SignupForm() {
                             <div className="flex gap-2">
                                 <Input
                                     placeholder="인증코드를 입력하세요"
+                                    autoComplete="section-signup one-time-code"
                                     value={verificationCode}
                                     onChange={(e) => setVerificationCode(e.target.value)}
                                     disabled={isVerified || remainingTime <= 0}
@@ -249,8 +358,8 @@ function SignupForm() {
                         register={register("userName")}
                         placeholder="홍길동"
                         error={errors.userName?.message}
+                        autoComplete="section-profile name"
                         required
-                        disabled={isSocialSignup}
                     />
                     <UserFormField
                         label="개인번호"
@@ -258,6 +367,9 @@ function SignupForm() {
                         register={register("userPhone")}
                         placeholder="010-0000-0000"
                         error={errors.userPhone?.message}
+                        autoComplete="section-profile tel"
+                        formatter={formatPhoneNumber}
+                        maxLength={13}
                         required
                     />
 
@@ -269,6 +381,7 @@ function SignupForm() {
                         register={register("storeName")}
                         placeholder="OO치킨 OO점"
                         error={errors.storeName?.message}
+                        autoComplete="section-store organization"
                         required
                     />
                     <UserFormField
@@ -277,24 +390,41 @@ function SignupForm() {
                         register={register("storeCall")}
                         placeholder="02-0000-0000"
                         error={errors.storeCall?.message}
+                        autoComplete="section-store tel"
+                        formatter={formatPhoneNumber}
+                        maxLength={13}
                         required
                     />
-                    <UserFormField
-                        label="주소"
-                        type="text"
-                        register={register("storeAdd")}
-                        placeholder="서울특별시 강서구00길 00"
-                        error={errors.storeAdd?.message}
-                    />
+                    <div className="flex flex-col gap-1">
+                        <label htmlFor="storeAdd" className="text-sm font-medium">
+                            주소
+                        </label>
+                        <div className="flex gap-2">
+                            <Input
+                                id="storeAdd"
+                                placeholder="주소 검색을 눌러주세요"
+                                autoComplete="section-store address-line1"
+                                readOnly
+                                {...register("storeAdd")}
+                            />
+                            <Button type="button" variant="outline" className="shrink-0" onClick={handleSearchAddress}>
+                                주소 검색
+                            </Button>
+                        </div>
+                        {errors.storeAdd?.message && (
+                            <p className="text-sm text-destructive">{errors.storeAdd.message}</p>
+                        )}
+                    </div>
                     <UserFormField
                         label="상세 주소"
                         type="text"
                         register={register("storeDetailAdd")}
                         placeholder="0층 0호"
+                        autoComplete="section-store address-line2"
                     />
 
                     <Button type="submit" size="lg" className="w-full">
-                        회원가입
+                        {isSocialSignup ? "가입 완료" : "회원가입"}
                     </Button>
                 </form>
 
