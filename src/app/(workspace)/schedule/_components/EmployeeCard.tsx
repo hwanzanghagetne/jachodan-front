@@ -1,12 +1,15 @@
-import { AttendanceState } from "@/types/schedule";
+import Image from "next/image";
+import { AttendanceCard } from "@/types/schedule";
 
 interface EmployeeCardProps {
-    card: AttendanceState;
+    card: AttendanceCard;
     index: number;
     onClick: () => void;
 }
 
 export default function EmployeeCard({ card, index, onClick }: EmployeeCardProps) {
+    const imageSrc = card.employeeImageId ? `/api/backend/img/find/${card.employeeImageId}` : null;
+
     return (
         <div
             onClick={onClick}
@@ -27,7 +30,26 @@ export default function EmployeeCard({ card, index, onClick }: EmployeeCardProps
                         </div>
                     </div>
                 )}
-                <p className="text-gray-400">직원 카드 {index + 1}</p>
+                <div className="text-center flex flex-col items-center gap-2">
+                    <div className="w-16 h-16 rounded-full bg-white border overflow-hidden flex items-center justify-center">
+                        {imageSrc ? (
+                            <Image
+                                src={imageSrc}
+                                alt={`${card.employeeName} 프로필`}
+                                width={64}
+                                height={64}
+                                unoptimized
+                                className="w-16 h-16 object-cover"
+                            />
+                        ) : (
+                            <span className="text-sm font-semibold text-gray-500">
+                                {card.employeeName.charAt(0)}
+                            </span>
+                        )}
+                    </div>
+                    <p className="text-lg font-semibold text-gray-700">{card.employeeName}</p>
+                    <p className="text-xs text-gray-400">직원 카드 {index + 1}</p>
+                </div>
             </div>
             <div className="bg-gray-200 px-3 py-2 rounded-b-lg text-center text-sm text-gray-700">
                 {card.startTime} - {card.endTime}

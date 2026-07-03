@@ -11,6 +11,10 @@ import ScheduleCalendar from "./_components/ScheduleCalendar";
 export default function SchedulePage() {
     const { setHeaderTitle } = useLayout();
     const { formatDate, formatTime } = useDateFormat();
+
+    const today = new Date();
+    const [selectedDate, setSelectedDate] = useState<Date | undefined>(today);
+
     const {
         paginatedCards,
         currentPage,
@@ -18,10 +22,9 @@ export default function SchedulePage() {
         handleCardClick,
         handlePageChange,
         getActualIndex,
-    } = useAttendance();
-
-    const today = new Date();
-    const [selectedDate, setSelectedDate] = useState<Date | undefined>(today);
+        hasCards,
+        isLoading,
+    } = useAttendance({ selectedDate });
 
     useEffect(() => {
         setHeaderTitle("스케줄관리");
@@ -44,6 +47,8 @@ export default function SchedulePage() {
                     {/* 하단: 직원 카드 그리드 */}
                     <EmployeeCardGrid
                         cards={paginatedCards}
+                        isLoading={isLoading}
+                        hasCards={hasCards}
                         currentPage={currentPage}
                         totalPages={totalPages}
                         onCardClick={handleCardClick}
