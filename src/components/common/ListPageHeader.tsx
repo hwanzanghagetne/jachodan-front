@@ -5,6 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LayoutList, X } from "lucide-react";
+import type { KeyboardEvent } from "react";
 
 export interface FilterOption<T = string> {
     value: T;
@@ -47,6 +48,7 @@ interface ListPageHeaderProps<FilterType = string, ViewModeType = string> {
     searchLabel?: string;
     searchValue: string;
     onSearchChange: (value: string) => void;
+    onSearchKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
     searchPlaceholder?: string;
 
     // 체크박스 (선택적)
@@ -69,6 +71,7 @@ export default function ListPageHeader<FilterType = string, ViewModeType = strin
     searchLabel = "검색",
     searchValue,
     onSearchChange,
+    onSearchKeyDown,
     searchPlaceholder = "검색",
     checkboxOptions,
     viewMode,
@@ -99,7 +102,7 @@ export default function ListPageHeader<FilterType = string, ViewModeType = strin
                         )}
                         <Select
                             value={filter.value as string}
-                            onValueChange={(value) => filter.onChange(value as any)}
+                            onValueChange={(value) => filter.onChange(value as FilterType)}
                         >
                             <SelectTrigger id={`filter-${index}`}>
                                 <SelectValue placeholder={filter.placeholder || "선택"} />
@@ -129,6 +132,7 @@ export default function ListPageHeader<FilterType = string, ViewModeType = strin
                             placeholder={searchPlaceholder}
                             value={searchValue}
                             onChange={(e) => onSearchChange(e.target.value)}
+                            onKeyDown={onSearchKeyDown}
                             className="pr-8"
                         />
                         {searchValue && (

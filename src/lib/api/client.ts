@@ -92,9 +92,30 @@ async function apiClient<T>(
         });
 
         if (!response.ok) {
+            let errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+            try {
+                const errorText = await response.text();
+                if (errorText) {
+                    try {
+                        const errorJson = JSON.parse(errorText) as { code?: string; message?: string };
+                        if (errorJson.message) {
+                            errorMessage = errorJson.code
+                                ? `${errorJson.code}: ${errorJson.message}`
+                                : errorJson.message;
+                        } else {
+                            errorMessage = errorText;
+                        }
+                    } catch {
+                        errorMessage = errorText;
+                    }
+                }
+            } catch {
+                // ignore body parse failure
+            }
+
             return {
                 data: null,
-                error: `HTTP ${response.status}: ${response.statusText}`,
+                error: errorMessage,
                 status: response.status,
             };
         }

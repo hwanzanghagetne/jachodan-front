@@ -33,7 +33,7 @@ export default function ClickableImageUpload({
                     <div
                         className={`relative ${sizeClass} bg-muted ${roundedClass} overflow-hidden hover:opacity-80 transition-opacity mx-auto`}
                     >
-                        <Image src={imagePreview} alt="업로드 이미지" fill className="object-cover" />
+                        <Image src={imagePreview} alt="업로드 이미지" fill className="object-cover" unoptimized />
                     </div>
                 ) : (
                     <div

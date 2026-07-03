@@ -19,7 +19,7 @@ import { usePathname } from "next/navigation";
 import { BadgeAlert, CalendarCheck, Clipboard, Home, Settings, ShoppingBasket, User } from "lucide-react";
 
 const navItems = [
-    { title: "대시보드", url: "/", icon: Home },
+    { title: "대시보드", url: "/home", icon: Home },
     { title: "상품관리", url: "/items", icon: ShoppingBasket },
     { title: "요청관리", url: "/request", icon: BadgeAlert },
     { title: "게시판", url: "/board", icon: Clipboard },
