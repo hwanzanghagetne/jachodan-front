@@ -14,7 +14,7 @@ const PAGE_SIZE = 8;
 
 export function useItemSelection() {
     const { data: session } = useSession();
-    const storeId = session?.storeId ?? 1;
+    const storeId = session?.storeId;
 
     const [items, setItems] = useState<SimpleItem[]>([]);
     const [searchValue, setSearchValue] = useState("");
@@ -24,6 +24,20 @@ export function useItemSelection() {
     const [isLoading, setIsLoading] = useState(false);
 
     const fetchItems = useCallback(async (pageNum: number, reset = false) => {
+        if (reset) {
+            setPage(1);
+            setHasMore(true);
+        }
+
+        if (!storeId) {
+            if (reset) {
+                setItems([]);
+                setHasMore(false);
+            }
+            setIsLoading(false);
+            return;
+        }
+
         setIsLoading(true);
         const res = await getItems({ storeId, page: pageNum, size: PAGE_SIZE });
         if (res.data) {
@@ -40,9 +54,6 @@ export function useItemSelection() {
 
     // 초기 로드
     useEffect(() => {
-        setPage(1);
-        setItems([]);
-        setHasMore(true);
         fetchItems(1, true);
     }, [fetchItems]);
 

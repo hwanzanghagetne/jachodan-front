@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useLayout } from "@/components/layouts/provider/LayoutProvider";
 import { REQUEST_TYPE, REQUEST_TYPE_LABEL, type RequestType } from "@/types/item";
 import ListPageHeader from "@/components/common/ListPageHeader";
 import ListPageFooter from "@/components/common/ListPageFooter";
@@ -11,6 +13,11 @@ import RequestDetailModal from "./_components/RequestDetailModal";
 
 export default function RequestPage() {
     const router = useRouter();
+    const { setHeaderTitle } = useLayout();
+
+    useEffect(() => {
+        setHeaderTitle("요청관리");
+    }, [setHeaderTitle]);
 
     const {
         typeFilter,

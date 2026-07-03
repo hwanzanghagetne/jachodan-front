@@ -1,15 +1,19 @@
 import { api } from "./client";
 import type { CreateRequestDto, GetRequestsParams, RequestDetailResponse, RequestListResponse, UpdateRequestDto, UpdateRequestStatusDto } from "@/types/item";
 
-// 임시 storeId (추후 실제 로그인 사용자의 storeId로 교체)
-const DEFAULT_STORE_ID = 1;
+function ensureStoreId(storeId?: number) {
+    if (!storeId) {
+        throw new Error("storeId is required");
+    }
+    return storeId;
+}
 
 /**
  * 요청 목록 조회
  * GET /stores/{storeId}/requests
  */
 export async function getRequests(params: Partial<GetRequestsParams> = {}) {
-    const storeId = params.storeId ?? DEFAULT_STORE_ID;
+    const storeId = ensureStoreId(params.storeId);
     const queryParams = new URLSearchParams();
 
     if (params.page !== undefined)
@@ -32,24 +36,24 @@ export async function getRequests(params: Partial<GetRequestsParams> = {}) {
  */
 export async function getRequestDetail(
     requestId: number,
-    storeId: number = DEFAULT_STORE_ID
+    storeId: number
 ) {
     return api.get<RequestDetailResponse>(
-        `/stores/${storeId}/requests/${requestId}`
+        `/stores/${ensureStoreId(storeId)}/requests/${requestId}`
     );
 }
 
 /**
  * 요청 수정
- * POST /stores/{storeId}/requests/{requestId}
+ * PUT /stores/{storeId}/requests/{requestId}
  */
 export async function updateRequest(
     requestId: number,
     dto: UpdateRequestDto,
-    storeId: number = DEFAULT_STORE_ID
+    storeId: number
 ) {
-    return api.post(
-        `/stores/${storeId}/requests/${requestId}`,
+    return api.put(
+        `/stores/${ensureStoreId(storeId)}/requests/${requestId}`,
         dto,
         { asJson: true }
     );
@@ -61,22 +65,22 @@ export async function updateRequest(
  */
 export async function deleteRequest(
     requestId: number,
-    storeId: number = DEFAULT_STORE_ID
+    storeId: number
 ) {
-    return api.delete(`/stores/${storeId}/requests/${requestId}`);
+    return api.delete(`/stores/${ensureStoreId(storeId)}/requests/${requestId}`);
 }
 
 /**
  * 요청 상태 수정
- * POST /stores/{storeId}/requests/{requestId}/status
+ * PATCH /stores/{storeId}/requests/{requestId}/status
  */
 export async function updateRequestStatus(
     requestId: number,
     dto: UpdateRequestStatusDto,
-    storeId: number = DEFAULT_STORE_ID
+    storeId: number
 ) {
-    return api.post(
-        `/stores/${storeId}/requests/${requestId}/status`,
+    return api.patch(
+        `/stores/${ensureStoreId(storeId)}/requests/${requestId}/status`,
         dto,
         { asJson: true }
     );
@@ -88,10 +92,10 @@ export async function updateRequestStatus(
  */
 export async function createRequests(
     dto: CreateRequestDto,
-    storeId: number = DEFAULT_STORE_ID
+    storeId: number
 ) {
     return api.post<number>(
-        `/stores/${storeId}/requests`,
+        `/stores/${ensureStoreId(storeId)}/requests`,
         dto,
         { asJson: true }
     );

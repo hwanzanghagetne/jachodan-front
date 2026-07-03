@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { type RequestType } from "@/types/item";
 import { createRequests } from "@/lib/api/request";
+import { useSession } from "next-auth/react";
 
 export interface RequestItem {
     id: string;
@@ -27,6 +28,8 @@ const getToday = () => new Date().toISOString().split("T")[0];
 
 export function useRequestForm() {
     const router = useRouter();
+    const { data: session } = useSession();
+    const storeId = session?.storeId;
     const [requestItems, setRequestItems] = useState<RequestItem[]>([]);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -98,6 +101,11 @@ export function useRequestForm() {
 
     // 확인 (요청 생성)
     const handleSubmit = async () => {
+        if (!storeId) {
+            toast.error("매장 정보를 확인할 수 없습니다. 다시 로그인해주세요.");
+            return;
+        }
+
         // 유효성 검사
         const validItems = requestItems.filter((item) => item.itemId !== null);
 
@@ -131,7 +139,7 @@ export function useRequestForm() {
                 })),
             };
 
-            const res = await createRequests(dto);
+            const res = await createRequests(dto, storeId);
             if (res.error) {
                 toast.error("요청 등록에 실패했습니다.");
                 return;

@@ -5,12 +5,16 @@ import { toast } from "sonner";
 import { type RequestListItem, type RequestType } from "@/types/item";
 import { type AlbaListItemResponse } from "@/types/alba";
 import { getRequestDetail, updateRequest, deleteRequest, getAlbaList } from "@/lib/api";
+import { useSession } from "next-auth/react";
 
 export interface UseRequestModalOptions {
     onUpdate?: () => void;
 }
 
 export function useRequestModal(options?: UseRequestModalOptions) {
+    const { data: session } = useSession();
+    const storeId = session?.storeId;
+
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedRequest, setSelectedRequest] = useState<RequestListItem | null>(null);
     const [isEditMode, setIsEditMode] = useState(false);
@@ -20,20 +24,26 @@ export function useRequestModal(options?: UseRequestModalOptions) {
 
     useEffect(() => {
         const fetchAlbaList = async () => {
-            const result = await getAlbaList(1); // TODO: 세션에서 storeId 가져올 예정
+            if (!storeId) return;
+            const result = await getAlbaList(storeId);
             if (result.data) {
                 setAlbaList(result.data);
             }
         };
         fetchAlbaList();
-    }, []);
+    }, [storeId]);
 
     const handleRowClick = async (request: RequestListItem) => {
+        if (!storeId) {
+            toast.error("매장 정보를 확인할 수 없습니다.");
+            return;
+        }
+
         setSelectedRequest(request);
         setIsModalOpen(true);
         setIsEditMode(false);
 
-        const result = await getRequestDetail(request.requestId, 1); // TODO: 세션에서 storeId 가져올 예정
+        const result = await getRequestDetail(request.requestId, storeId);
         if (result.data) {
             setSelectedRequest({
                 ...request,
@@ -60,6 +70,10 @@ export function useRequestModal(options?: UseRequestModalOptions) {
 
     const handleSaveEdit = async (e?: React.MouseEvent) => {
         e?.stopPropagation();
+        if (!storeId) {
+            toast.error("매장 정보를 확인할 수 없습니다.");
+            return;
+        }
 
         if (!selectedRequest) {
             toast.error("요청 정보가 올바르지 않습니다.");
@@ -84,7 +98,7 @@ export function useRequestModal(options?: UseRequestModalOptions) {
             requestAmount: editAmount,
             requestDate: selectedRequest.requestDate,
             requestType: editRequestType!,
-        });
+        }, storeId);
 
         if (result.error) {
             toast.error("요청 수정에 실패했습니다.");
@@ -100,9 +114,14 @@ export function useRequestModal(options?: UseRequestModalOptions) {
     };
 
     const handleDelete = async () => {
+        if (!storeId) {
+            toast.error("매장 정보를 확인할 수 없습니다.");
+            return;
+        }
+
         if (!selectedRequest) return;
 
-        const result = await deleteRequest(selectedRequest.requestId);
+        const result = await deleteRequest(selectedRequest.requestId, storeId);
 
         if (result.error) {
             toast.error("요청 삭제에 실패했습니다.");
