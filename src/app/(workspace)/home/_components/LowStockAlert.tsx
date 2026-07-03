@@ -1,12 +1,12 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ItemWithStock } from "@/types/item";
+import type { DashboardItem } from "@/hooks/useDashboardData";
 import { AlertTriangle, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
 interface LowStockAlertProps {
-    items: ItemWithStock[];
+    items: DashboardItem[];
 }
 
 export function LowStockAlert({ items }: LowStockAlertProps) {
@@ -38,7 +38,7 @@ export function LowStockAlert({ items }: LowStockAlertProps) {
                                 >
                                     <span className="truncate flex-1">{item.itemName}</span>
                                     <span className="text-red-500 font-medium ml-2">
-                                        {item.stock.stockAmount ?? 0} / {item.buffer?.bufferAmount ?? 0}
+                                        {item.stockAmount ?? 0} / {item.bufferAmount ?? "-"}
                                     </span>
                                 </div>
                             ))}
@@ -49,3 +49,4 @@ export function LowStockAlert({ items }: LowStockAlertProps) {
         </Card>
     );
 }
+

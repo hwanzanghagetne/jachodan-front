@@ -12,15 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function HomePage() {
     const { setHeaderTitle } = useLayout();
-    const {
-        notices,
-        pendingRequests,
-        lowStockItems,
-        favoriteItems,
-        works,
-        albas,
-        isLoading,
-    } = useDashboardData();
+    const { notices, pendingRequests, lowStockItems, favoriteItems, isLoading } = useDashboardData();
 
     useEffect(() => {
         setHeaderTitle("대시보드");
@@ -57,7 +49,7 @@ export default function HomePage() {
                 <FavoriteItems items={favoriteItems} />
 
                 {/* 알바생 출퇴근 */}
-                <AttendanceSection works={works} albas={albas} />
+                <AttendanceSection />
             </div>
         </div>
     );

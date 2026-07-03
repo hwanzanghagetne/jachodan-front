@@ -1,17 +1,19 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ItemRequest } from "@/types/itemRequest";
+import { formatRequestStatus } from "@/lib/utils/item";
+import type { DashboardPendingRequest } from "@/hooks/useDashboardData";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
 interface RequestSectionProps {
-    requests: (ItemRequest & { itemName: string })[];
+    requests: DashboardPendingRequest[];
 }
 
 export function RequestSection({ requests }: RequestSectionProps) {
     const formatDate = (dateString: string) => {
         const date = new Date(dateString);
+        if (Number.isNaN(date.getTime())) return "-";
         return `${date.getMonth() + 1}/${date.getDate()}`;
     };
 
@@ -43,7 +45,9 @@ export function RequestSection({ requests }: RequestSectionProps) {
                                 key={req.requestId}
                                 className="grid grid-cols-4 gap-2 text-sm py-2 border-b last:border-0"
                             >
-                                <span className="text-muted-foreground">{req.requestStatus}</span>
+                                <span className="text-muted-foreground">
+                                    {formatRequestStatus(req.requestStatus)}
+                                </span>
                                 <span className="truncate">{req.itemName}</span>
                                 <span>{req.requestAmount ?? "-"}</span>
                                 <span className="text-muted-foreground">

@@ -1,97 +1,71 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Work, SCHEDULE_DAYS } from "@/types/work";
-import { Alba } from "@/types/user";
+import { useAttendance } from "@/hooks/useAttendance";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
-interface AttendanceSectionProps {
-    works: Work[];
-    albas: Alba[];
-}
+export function AttendanceSection() {
+    const { cardStates, isLoading } = useAttendance();
 
-export function AttendanceSection({ works, albas }: AttendanceSectionProps) {
-    const today = new Date();
-    const todayDayIndex = today.getDay();
+    const checkedInCount = cardStates.filter((card) => card.status === "checkedIn").length;
+    const checkedOutCount = cardStates.filter((card) => card.status === "checkedOut").length;
+    const idleCount = cardStates.filter((card) => card.status === "none").length;
 
-    // 오늘 출근한 알바생 수 계산
-    const todayDateStr = today.toISOString().split("T")[0];
-    const todayWorks = works.filter(
-        (w) => w.workDate === todayDateStr && w.workStatus === "출근"
-    );
+    const topCards = cardStates.slice(0, 4);
 
     return (
         <Card>
             <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                     <CardTitle className="text-base font-semibold">알바생 출퇴근</CardTitle>
-                    <Link href="/settings" className="text-primary">
+                    <Link href="/schedule" className="text-primary">
                         <ChevronRight className="h-5 w-5" />
                     </Link>
                 </div>
             </CardHeader>
             <CardContent>
-                <div className="space-y-4">
-                    {/* 요일 헤더 */}
-                    <div className="grid grid-cols-7 gap-1 text-center">
-                        {SCHEDULE_DAYS.map((day, index) => (
-                            <div
-                                key={day}
-                                className={`text-xs font-medium py-1 ${
-                                    index === 0
-                                        ? "text-red-500"
-                                        : index === 6
-                                        ? "text-blue-500"
-                                        : "text-muted-foreground"
-                                }`}
-                            >
-                                {day}
+                {isLoading ? (
+                    <div className="py-8 text-center text-sm text-muted-foreground">
+                        출퇴근 현황을 불러오는 중입니다.
+                    </div>
+                ) : (
+                    <div className="space-y-3">
+                        <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                            <div className="rounded-md bg-emerald-50 text-emerald-700 py-2">
+                                출근 {checkedInCount}명
                             </div>
-                        ))}
-                    </div>
+                            <div className="rounded-md bg-violet-50 text-violet-700 py-2">
+                                퇴근 {checkedOutCount}명
+                            </div>
+                            <div className="rounded-md bg-muted text-muted-foreground py-2">
+                                미출근 {idleCount}명
+                            </div>
+                        </div>
 
-                    {/* 출퇴근 표시 */}
-                    <div className="grid grid-cols-7 gap-1">
-                        {SCHEDULE_DAYS.map((_, index) => {
-                            const isToday = index === todayDayIndex;
-                            const isPast = index < todayDayIndex;
-
-                            return (
-                                <div key={index} className="flex justify-center">
+                        {topCards.length === 0 ? (
+                            <div className="py-6 text-center text-sm text-muted-foreground">
+                                등록된 알바가 없습니다.
+                            </div>
+                        ) : (
+                            <div className="space-y-2">
+                                {topCards.map((card) => (
                                     <div
-                                        className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                                            isToday
-                                                ? "bg-primary text-primary-foreground"
-                                                : isPast
-                                                ? "bg-muted"
-                                                : "bg-muted/50"
-                                        }`}
+                                        key={card.employeeId}
+                                        className="flex items-center justify-between text-sm border-b pb-2 last:border-0 last:pb-0"
                                     >
-                                        {isPast && !isToday && (
-                                            <span className="text-xs text-muted-foreground">
-                                                {Math.floor(Math.random() * 3) + 1}
-                                            </span>
-                                        )}
-                                        {isToday && (
-                                            <span className="text-xs">{todayWorks.length}</span>
-                                        )}
+                                        <span className="font-medium truncate">{card.employeeName}</span>
+                                        <span className="text-muted-foreground">
+                                            {card.status === "checkedIn" && `출근 ${card.startTime}`}
+                                            {card.status === "checkedOut" && `퇴근 ${card.endTime}`}
+                                            {card.status === "none" && "미출근"}
+                                        </span>
                                     </div>
-                                </div>
-                            );
-                        })}
+                                ))}
+                            </div>
+                        )}
                     </div>
-
-                    {/* 알바생 목록 (스켈레톤) */}
-                    <div className="space-y-2 pt-2">
-                        {albas.slice(0, 4).map((alba) => (
-                            <div
-                                key={alba.albaId}
-                                className="h-8 bg-muted/50 rounded animate-pulse"
-                            />
-                        ))}
-                    </div>
-                </div>
+                )}
             </CardContent>
         </Card>
     );
