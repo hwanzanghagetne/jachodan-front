@@ -19,7 +19,7 @@ interface UseBoardListParams {
 
 export const useBoardList = ({ page, size, type }: UseBoardListParams) => {
     const { data: session } = useSession();
-    const storeId = session?.storeId ?? 1;
+    const storeId = session?.storeId;
 
     const [boardList, setBoardList] = useState<Board[]>([]);
     const [totalPages, setTotalPages] = useState(0);
@@ -27,7 +27,13 @@ export const useBoardList = ({ page, size, type }: UseBoardListParams) => {
     const [loading, setLoading] = useState(false);
 
     const fetchBoards = useCallback(async () => {
-        if (!storeId) return;
+        if (!storeId) {
+            setBoardList([]);
+            setTotalPages(0);
+            setTotalElements(0);
+            setLoading(false);
+            return;
+        }
 
         setLoading(true);
         try {
@@ -68,15 +74,21 @@ export const useBoardList = ({ page, size, type }: UseBoardListParams) => {
         fetchBoards();
     }, [fetchBoards]);
 
-    const createBoard = async (data: BoardFormData) => {
-        if (!storeId) return;
+    const createBoard = async (data: BoardFormData): Promise<boolean> => {
+        if (!storeId) return false;
 
         try {
             const apiType = toBoardApiType(data.boardType);
             const formData = new FormData();
             formData.append("title", data.title);
             formData.append("content", data.content);
-            if (data.writerId) {
+            if (data.boardType === "익명게시판") {
+                formData.append("writerType", "ANONYMOUS");
+            } else {
+                if (!data.writerId) {
+                    throw new Error("작성자(직원) 선택이 필요합니다.");
+                }
+                formData.append("writerType", "ALBA");
                 formData.append("writerId", String(data.writerId));
             }
             if (data.file) {
@@ -91,36 +103,49 @@ export const useBoardList = ({ page, size, type }: UseBoardListParams) => {
                 }
             );
 
-            if (!res.ok) throw new Error("게시글 등록 실패");
+            if (!res.ok) {
+                const message = await res.text();
+                throw new Error(`게시글 등록 실패: ${res.status} ${message}`);
+            }
 
             await fetchBoards();
+            return true;
         } catch (error) {
             console.error("게시글 등록 에러:", error);
+            return false;
         }
     };
 
-    const updateBoard = async (boardId: number, data: BoardFormData) => {
-        if (!storeId) return;
+    const updateBoard = async (boardId: number, data: BoardFormData): Promise<boolean> => {
+        if (!storeId) return false;
 
         try {
+            const formData = new FormData();
+            formData.append("title", data.title);
+            formData.append("content", data.content);
+
+            if (data.file) {
+                formData.append("file", data.file);
+            }
+
             const res = await fetch(
                 `/api/backend/stores/${storeId}/boards/${boardId}`,
                 {
                     method: "PUT",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        title: data.title,
-                        content: data.content,
-                        writerId: data.writerId,
-                    }),
+                    body: formData,
                 }
             );
 
-            if (!res.ok) throw new Error("게시글 수정 실패");
+            if (!res.ok) {
+                const message = await res.text();
+                throw new Error(`게시글 수정 실패: ${res.status} ${message}`);
+            }
 
             await fetchBoards();
+            return true;
         } catch (error) {
             console.error("게시글 수정 에러:", error);
+            return false;
         }
     };
 

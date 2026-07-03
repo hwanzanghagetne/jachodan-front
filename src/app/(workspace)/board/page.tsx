@@ -70,13 +70,17 @@ export default function BoardPage() {
         setSelectedBoard(null);
     };
 
-    const handleUpdate = async (data: BoardFormData) => {
-        if (!selectedBoard) return;
-        await updateBoard(selectedBoard.boardId, data);
+    const handleUpdate = async (data: BoardFormData): Promise<boolean> => {
+        if (!selectedBoard) return false;
+        return updateBoard(selectedBoard.boardId, data);
     };
 
-    const handleCreate = async (data: BoardFormData) => {
-        await createBoard(data);
+    const handleCreate = async (data: BoardFormData): Promise<boolean> => {
+        const ok = await createBoard(data);
+        if (ok) {
+            setCurrentPage(1);
+        }
+        return ok;
     };
 
     const closeDetailModal = () => {
