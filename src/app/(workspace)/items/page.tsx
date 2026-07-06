@@ -57,6 +57,8 @@ function ItemListContent() {
         showSaveAlert,
         showDeleteAlert,
         isLoading: isModalLoading,
+        isSaving,
+        isDeleting,
         handleOpenCreateModal,
         handleOpenDetailModal,
         handleCloseModal,
@@ -149,6 +151,7 @@ function ItemListContent() {
                 selectedItem={selectedItem}
                 currentSelectedItem={selectedItem}
                 isLoading={isModalLoading}
+                isSaving={isSaving}
                 onClose={handleCloseModal}
                 onModeChange={handleModeChange}
                 onFormChange={handleFormChange}
@@ -161,6 +164,8 @@ function ItemListContent() {
                 showSaveAlert={showSaveAlert}
                 showDeleteAlert={showDeleteAlert}
                 itemName={selectedItem?.itemName}
+                isSaving={isSaving}
+                isDeleting={isDeleting}
                 onSaveAlertChange={setShowSaveAlert}
                 onDeleteAlertChange={setShowDeleteAlert}
                 onSaveConfirm={handleSaveConfirm}

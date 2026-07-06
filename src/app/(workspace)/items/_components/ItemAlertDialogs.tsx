@@ -13,6 +13,8 @@ interface ItemAlertDialogsProps {
     showSaveAlert: boolean;
     showDeleteAlert: boolean;
     itemName?: string;
+    isSaving?: boolean;
+    isDeleting?: boolean;
     onSaveAlertChange: (open: boolean) => void;
     onDeleteAlertChange: (open: boolean) => void;
     onSaveConfirm: () => void;
@@ -23,6 +25,8 @@ export default function ItemAlertDialogs({
     showSaveAlert,
     showDeleteAlert,
     itemName,
+    isSaving,
+    isDeleting,
     onSaveAlertChange,
     onDeleteAlertChange,
     onSaveConfirm,
@@ -40,6 +44,7 @@ export default function ItemAlertDialogs({
                     <AlertDialogFooter>
                         <AlertDialogCancel>취소</AlertDialogCancel>
                         <AlertDialogAction
+                            disabled={isSaving}
                             onClick={(e) => {
                                 e.preventDefault();
                                 onSaveConfirm();
@@ -63,6 +68,7 @@ export default function ItemAlertDialogs({
                     <AlertDialogFooter>
                         <AlertDialogCancel>취소</AlertDialogCancel>
                         <AlertDialogAction
+                            disabled={isDeleting}
                             onClick={(e) => {
                                 e.preventDefault();
                                 onDeleteConfirm();

@@ -26,6 +26,8 @@ interface RequestDetailModalProps {
     onCancelEdit: (e: React.MouseEvent) => void;
     onSaveEdit: (e: React.MouseEvent) => void;
     onDelete: () => void;
+    isSaving?: boolean;
+    isDeleting?: boolean;
 }
 
 export default function RequestDetailModal({
@@ -41,6 +43,8 @@ export default function RequestDetailModal({
     onCancelEdit,
     onSaveEdit,
     onDelete,
+    isSaving,
+    isDeleting,
 }: RequestDetailModalProps) {
     const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
 
@@ -53,10 +57,10 @@ export default function RequestDetailModal({
                 footer={
                     isEditMode ? (
                         <div className="flex gap-2">
-                            <Button variant="outline" onClick={onCancelEdit}>
+                            <Button variant="outline" onClick={onCancelEdit} disabled={isSaving}>
                                 취소
                             </Button>
-                            <Button onClick={onSaveEdit}>저장</Button>
+                            <Button onClick={onSaveEdit} disabled={isSaving}>저장</Button>
                         </div>
                     ) : selectedRequest?.requestStatus === "WAIT" ? (
                         <div className="flex gap-2">
@@ -140,11 +144,12 @@ export default function RequestDetailModal({
                 size="sm"
                 footer={
                     <div className="flex gap-2">
-                        <Button variant="outline" onClick={() => setIsDeleteConfirmOpen(false)}>
+                        <Button variant="outline" onClick={() => setIsDeleteConfirmOpen(false)} disabled={isDeleting}>
                             취소
                         </Button>
                         <Button
                             variant="destructive"
+                            disabled={isDeleting}
                             onClick={() => {
                                 setIsDeleteConfirmOpen(false);
                                 onDelete();

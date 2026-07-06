@@ -20,6 +20,8 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
     const [showSaveAlert, setShowSaveAlert] = useState(false);
     const [showDeleteAlert, setShowDeleteAlert] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const handleOpenCreateModal = () => {
         setModalMode("create");
@@ -71,10 +73,12 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
             console.error("storeId is missing");
             return;
         }
+        if (isSaving) return;
 
         if (modalMode === "edit") {
             setShowSaveAlert(true);
         } else if (modalMode === "create") {
+            setIsSaving(true);
             const result = await createItem(
                 {
                     itemName: formData.itemName,
@@ -86,10 +90,12 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
 
             if (result.error) {
                 console.error("Failed to create item:", result.error);
+                setIsSaving(false);
                 return;
             }
 
             await refetch();
+            setIsSaving(false);
             handleCloseModal();
         }
     };
@@ -100,7 +106,9 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
             console.error("storeId is missing");
             return;
         }
+        if (isSaving) return;
 
+        setIsSaving(true);
         const result = await updateItem(
             selectedItem.itemId,
             {
@@ -116,11 +124,13 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
         if (result.error) {
             console.error("Failed to update item:", result.error);
             setShowSaveAlert(false);
+            setIsSaving(false);
             return;
         }
 
         await refetch();
         setShowSaveAlert(false);
+        setIsSaving(false);
         handleCloseModal();
     };
 
@@ -164,17 +174,21 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
             console.error("storeId is missing");
             return;
         }
+        if (isDeleting) return;
 
+        setIsDeleting(true);
         const result = await deleteItem(selectedItem.itemId, storeId);
 
         if (result.error) {
             console.error("Failed to delete item:", result.error);
             setShowDeleteAlert(false);
+            setIsDeleting(false);
             return;
         }
 
         await refetch();
         setShowDeleteAlert(false);
+        setIsDeleting(false);
         handleCloseModal();
     };
 
@@ -186,6 +200,8 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
         showSaveAlert,
         showDeleteAlert,
         isLoading,
+        isSaving,
+        isDeleting,
         handleOpenCreateModal,
         handleOpenDetailModal,
         handleCloseModal,

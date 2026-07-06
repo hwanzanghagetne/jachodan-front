@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ItemListItem } from "@/types/item";
 import { toggleItemPin, stockIn, stockOut, stockAdjust } from "@/lib/api";
 import { StockInOutParams } from "@/components/common/StockControl";
@@ -28,11 +29,29 @@ export function useItemActions({
     refetch,
     storeId,
 }: UseItemActionsProps) {
+    // 연타로 인한 중복 API 호출 방지용 in-flight 아이템 추적
+    const [processingItemIds, setProcessingItemIds] = useState<Set<number>>(new Set());
+
+    const beginProcessing = (itemId: number) => {
+        setProcessingItemIds((prev) => new Set(prev).add(itemId));
+    };
+
+    const endProcessing = (itemId: number) => {
+        setProcessingItemIds((prev) => {
+            const next = new Set(prev);
+            next.delete(itemId);
+            return next;
+        });
+    };
+
     // 즐겨찾기 토글
     const handleToggleFavorite = async (itemId: number) => {
+        if (processingItemIds.has(itemId)) return;
+
         const item = items.find((i) => i.itemId === itemId);
         if (!item) return;
 
+        beginProcessing(itemId);
         const newPinnedState = !(item.isPinned ?? false);
 
         // 낙관적 업데이트
@@ -55,6 +74,8 @@ export function useItemActions({
             // 에러 시 롤백
             updateItemLocally(itemId, { isPinned: !newPinnedState });
             console.error("Failed to toggle favorite:", error);
+        } finally {
+            endProcessing(itemId);
         }
     };
 
@@ -63,9 +84,12 @@ export function useItemActions({
         itemId: number,
         params: StockInOutParams
     ) => {
+        if (processingItemIds.has(itemId)) return;
+
         const item = items.find((i) => i.itemId === itemId);
         if (!item) return;
 
+        beginProcessing(itemId);
         const oldStock = item.stockAmount;
         const newStock =
             params.actionType === "in"
@@ -101,14 +125,19 @@ export function useItemActions({
             // 에러 시 롤백
             updateItemLocally(itemId, { stockAmount: oldStock });
             console.error("Failed to update stock:", error);
+        } finally {
+            endProcessing(itemId);
         }
     };
 
     // 재고 직접 조정
     const handleStockAdjust = async (itemId: number, newStock: number) => {
+        if (processingItemIds.has(itemId)) return;
+
         const item = items.find((i) => i.itemId === itemId);
         if (!item) return;
 
+        beginProcessing(itemId);
         const oldStock = item.stockAmount;
 
         // 낙관적 업데이트
@@ -134,6 +163,8 @@ export function useItemActions({
         } catch (error) {
             updateItemLocally(itemId, { stockAmount: oldStock });
             console.error("Failed to adjust stock:", error);
+        } finally {
+            endProcessing(itemId);
         }
     };
 
@@ -141,5 +172,6 @@ export function useItemActions({
         handleToggleFavorite,
         handleStockInOut,
         handleStockAdjust,
+        processingItemIds,
     };
 }

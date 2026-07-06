@@ -76,6 +76,9 @@ function SignupForm() {
     const [remainingTime, setRemainingTime] = useState(0);
     const [canResend, setCanResend] = useState(false);
     const [hasSentBefore, setHasSentBefore] = useState(false);
+    const [isSendingCode, setIsSendingCode] = useState(false);
+    const [isVerifyingCode, setIsVerifyingCode] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const timerRef = useRef<NodeJS.Timeout | null>(null);
     const resendTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -113,12 +116,15 @@ function SignupForm() {
     }, [clearTimers]);
 
     const handleSendCode = async () => {
+        if (isSendingCode) return;
+
         const email = getValues("email");
         if (!email) {
             toast.error("이메일을 입력해주세요.");
             return;
         }
 
+        setIsSendingCode(true);
         try {
             const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/email/send`, {
                 method: "POST",
@@ -139,15 +145,20 @@ function SignupForm() {
             toast.success(isResend ? "인증코드가 재발송되었습니다." : "인증코드가 발송되었습니다.");
         } catch {
             toast.error("서버 연결에 실패했습니다.");
+        } finally {
+            setIsSendingCode(false);
         }
     };
 
     const handleVerifyCode = async () => {
+        if (isVerifyingCode) return;
+
         if (remainingTime <= 0) {
             toast.error("인증 유효시간이 종료되었습니다. 인증코드를 재발송해주세요.");
             return;
         }
 
+        setIsVerifyingCode(true);
         try {
             const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/email/verify`, {
                 method: "POST",
@@ -165,6 +176,8 @@ function SignupForm() {
             toast.success("인증코드가 확인되었습니다.");
         } catch {
             toast.error("서버 연결에 실패했습니다.");
+        } finally {
+            setIsVerifyingCode(false);
         }
     };
 
@@ -192,7 +205,9 @@ function SignupForm() {
             toast.error("비밀번호를 입력해주세요.");
             return;
         }
+        if (isSubmitting) return;
 
+        setIsSubmitting(true);
         try {
             if (isSocialSignup && socialProvider) {
                 const result = await signIn("credentials", {
@@ -248,6 +263,8 @@ function SignupForm() {
             router.push("/login");
         } catch {
             toast.error("서버 연결에 실패했습니다.");
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -285,7 +302,7 @@ function SignupForm() {
                                     type="button"
                                     variant="outline"
                                     className="shrink-0"
-                                    disabled={isVerified || (isCodeSent && !canResend)}
+                                    disabled={isSendingCode || isVerified || (isCodeSent && !canResend)}
                                     onClick={handleSendCode}
                                 >
                                     {hasSentBefore ? "재발송" : "인증 요청"}
@@ -342,7 +359,7 @@ function SignupForm() {
                                     type="button"
                                     variant="secondary"
                                     className="shrink-0"
-                                    disabled={isVerified || remainingTime <= 0 || !verificationCode}
+                                    disabled={isVerifyingCode || isVerified || remainingTime <= 0 || !verificationCode}
                                     onClick={handleVerifyCode}
                                 >
                                     {isVerified ? "인증 완료" : "확인"}
@@ -422,7 +439,7 @@ function SignupForm() {
                         autoComplete="section-store address-line2"
                     />
 
-                    <Button type="submit" size="lg" className="w-full">
+                    <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
                         {isSocialSignup ? "가입 완료" : "회원가입"}
                     </Button>
                 </form>

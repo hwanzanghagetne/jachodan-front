@@ -19,6 +19,7 @@ export function useRequestList() {
     const [totalPages, setTotalPages] = useState(0);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [updatingRequestIds, setUpdatingRequestIds] = useState<Set<number>>(new Set());
 
     const fetchRequests = useCallback(async () => {
         if (!storeId) {
@@ -86,10 +87,19 @@ export function useRequestList() {
             toast.error("매장 정보를 확인할 수 없습니다.");
             return;
         }
+        if (updatingRequestIds.has(requestId)) return;
+
+        setUpdatingRequestIds((prev) => new Set(prev).add(requestId));
 
         const result = await updateRequestStatus(requestId, {
             requestStatus: newStatus,
         }, storeId);
+
+        setUpdatingRequestIds((prev) => {
+            const next = new Set(prev);
+            next.delete(requestId);
+            return next;
+        });
 
         if (result.error) {
             // 백엔드 에러 메시지는 "CODE: 메시지" 형태로 내려온다. 코드를 떼고 실제 상황에 맞는 메시지를 보여준다.
@@ -120,6 +130,7 @@ export function useRequestList() {
         requests,
         isLoading,
         error,
+        updatingRequestIds,
 
         // 핸들러
         handleRequestTypeChange,

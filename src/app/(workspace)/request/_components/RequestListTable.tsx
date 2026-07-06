@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 
 interface RequestListTableProps {
     requests: RequestListItem[];
+    updatingRequestIds?: Set<number>;
     onRowClick: (request: RequestListItem) => void;
     onRequestTypeChange: (requestId: number, newType: RequestType) => void;
     onRequestStatusChange: (requestId: number, newStatus: RequestStatus) => void;
@@ -28,6 +29,7 @@ interface RequestListTableProps {
 
 export default function RequestListTable({
     requests,
+    updatingRequestIds,
     onRowClick,
     onRequestTypeChange,
     onRequestStatusChange,
@@ -96,6 +98,7 @@ export default function RequestListTable({
                                     <div className="flex justify-center" onClick={(e) => e.stopPropagation()}>
                                         <Select
                                             value={request.requestStatus}
+                                            disabled={updatingRequestIds?.has(request.requestId)}
                                             onValueChange={(value) => onRequestStatusChange(request.requestId, value as RequestStatus)}
                                         >
                                             <SelectTrigger size="sm">

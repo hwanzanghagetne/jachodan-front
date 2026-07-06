@@ -21,6 +21,8 @@ export function useRequestModal(options?: UseRequestModalOptions) {
     const [editAmount, setEditAmount] = useState<number | undefined>(undefined);
     const [editRequestType, setEditRequestType] = useState<RequestType | undefined>(undefined);
     const [albaList, setAlbaList] = useState<AlbaListItemResponse[]>([]);
+    const [isSaving, setIsSaving] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     useEffect(() => {
         const fetchAlbaList = async () => {
@@ -70,6 +72,8 @@ export function useRequestModal(options?: UseRequestModalOptions) {
 
     const handleSaveEdit = async (e?: React.MouseEvent) => {
         e?.stopPropagation();
+        if (isSaving) return;
+
         if (!storeId) {
             toast.error("매장 정보를 확인할 수 없습니다.");
             return;
@@ -93,12 +97,14 @@ export function useRequestModal(options?: UseRequestModalOptions) {
             return;
         }
 
+        setIsSaving(true);
         const result = await updateRequest(selectedRequest.requestId, {
             albaId: matchedAlba.albaId,
             requestAmount: editAmount,
             requestDate: selectedRequest.requestDate,
             requestType: editRequestType!,
         }, storeId);
+        setIsSaving(false);
 
         if (result.error) {
             toast.error("요청 수정에 실패했습니다.");
@@ -114,6 +120,8 @@ export function useRequestModal(options?: UseRequestModalOptions) {
     };
 
     const handleDelete = async () => {
+        if (isDeleting) return;
+
         if (!storeId) {
             toast.error("매장 정보를 확인할 수 없습니다.");
             return;
@@ -121,7 +129,9 @@ export function useRequestModal(options?: UseRequestModalOptions) {
 
         if (!selectedRequest) return;
 
+        setIsDeleting(true);
         const result = await deleteRequest(selectedRequest.requestId, storeId);
+        setIsDeleting(false);
 
         if (result.error) {
             toast.error("요청 삭제에 실패했습니다.");
@@ -155,6 +165,8 @@ export function useRequestModal(options?: UseRequestModalOptions) {
         setEditAmount,
         editRequestType,
         setEditRequestType,
+        isSaving,
+        isDeleting,
 
         // 핸들러
         handleRowClick,

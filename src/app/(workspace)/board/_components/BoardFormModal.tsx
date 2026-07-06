@@ -43,6 +43,7 @@ export default function BoardFormModal({
     });
     const [albaOptions, setAlbaOptions] = useState<AlbaListItemResponse[]>([]);
     const [isAlbaLoading, setIsAlbaLoading] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
     const [imagePreview, setImagePreview] = useState<string | null>(null);
     const [fileName, setFileName] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -121,18 +122,23 @@ export default function BoardFormModal({
     };
 
     const handleSave = async () => {
+        if (isSaving) return;
+
         if (!isEditMode && !isAnonymousBoard && !formData.writerId) {
             toast.error("작성자를 선택해주세요.");
             return;
         }
 
+        setIsSaving(true);
         const ok = await onSave(formData);
         if (!ok) {
             toast.error(isEditMode ? "게시글 수정에 실패했습니다." : "게시글 등록에 실패했습니다.");
+            setIsSaving(false);
             return;
         }
 
         toast.success(isEditMode ? "게시글이 수정되었습니다." : "게시글이 등록되었습니다.");
+        setIsSaving(false);
         handleClose();
     };
 
@@ -159,10 +165,10 @@ export default function BoardFormModal({
             size="lg"
             footer={(
                 <>
-                    <Button variant="outline" onClick={handleClose}>
+                    <Button variant="outline" onClick={handleClose} disabled={isSaving}>
                         취소
                     </Button>
-                    <Button onClick={handleSave} disabled={!formData.title || !formData.content}>
+                    <Button onClick={handleSave} disabled={isSaving || !formData.title || !formData.content}>
                         {isEditMode ? "저장" : "등록"}
                     </Button>
                 </>

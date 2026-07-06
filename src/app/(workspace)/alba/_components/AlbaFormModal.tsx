@@ -40,6 +40,7 @@ export default function AlbaFormModal({ open, onClose, onSave, storeName, mode =
 
     const [imagePreview, setImagePreview] = useState<string | null>(null);
     const [showAlert, setShowAlert] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
 
     const isEditMode = mode === "edit";
 
@@ -101,7 +102,11 @@ export default function AlbaFormModal({ open, onClose, onSave, storeName, mode =
     };
 
     const handleSave = async () => {
+        if (isSaving) return;
+
+        setIsSaving(true);
         const saved = await Promise.resolve(onSave(formData));
+        setIsSaving(false);
         if (saved !== false) {
             setShowAlert(true);
         }
@@ -136,12 +141,12 @@ export default function AlbaFormModal({ open, onClose, onSave, storeName, mode =
                 size="md"
                 footer={
                     <>
-                        <Button variant="outline" onClick={handleClose}>
+                        <Button variant="outline" onClick={handleClose} disabled={isSaving}>
                             취소
                         </Button>
                         <Button
                             onClick={handleSave}
-                            disabled={!formData.albaName || (!isEditMode && formData.workDays.length === 0)}
+                            disabled={isSaving || !formData.albaName || (!isEditMode && formData.workDays.length === 0)}
                         >
                             {isEditMode ? "저장" : "등록"}
                         </Button>

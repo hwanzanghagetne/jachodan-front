@@ -10,6 +10,7 @@ interface ItemModalManagerProps {
     selectedItem: ItemDetailResponse | null;
     currentSelectedItem: ItemDetailResponse | null;
     isLoading?: boolean;
+    isSaving?: boolean;
     onClose: () => void;
     onModeChange: (mode: "detail" | "edit") => void;
     onFormChange: (data: ItemFormData) => void;
@@ -24,6 +25,7 @@ export default function ItemModalManager({
     selectedItem,
     currentSelectedItem,
     isLoading,
+    isSaving,
     onClose,
     onModeChange,
     onFormChange,
@@ -46,10 +48,12 @@ export default function ItemModalManager({
                     </Button>
                 ) : (
                     <>
-                        <Button variant="outline" onClick={onClose}>
+                        <Button variant="outline" onClick={onClose} disabled={isSaving}>
                             취소
                         </Button>
-                        <Button onClick={onSave}>{mode === "create" ? "등록" : "저장"}</Button>
+                        <Button onClick={onSave} disabled={isSaving}>
+                            {mode === "create" ? "등록" : "저장"}
+                        </Button>
                     </>
                 )
             }

@@ -28,6 +28,7 @@ export default function RequestPage() {
         setCurrentPage,
         totalPages,
         requests,
+        updatingRequestIds,
         handleRequestTypeChange,
         handleRequestStatusChange,
         triggerUpdate,
@@ -41,6 +42,8 @@ export default function RequestPage() {
         setEditAmount,
         editRequestType,
         setEditRequestType,
+        isSaving,
+        isDeleting,
         handleRowClick,
         handleEditClick,
         handleCancelEdit,
@@ -70,6 +73,7 @@ export default function RequestPage() {
 
             <RequestListTable
                 requests={requests}
+                updatingRequestIds={updatingRequestIds}
                 onRowClick={handleRowClick}
                 onRequestTypeChange={handleRequestTypeChange}
                 onRequestStatusChange={handleRequestStatusChange}
@@ -93,6 +97,8 @@ export default function RequestPage() {
                 isEditMode={isEditMode}
                 editAmount={editAmount}
                 editRequestType={editRequestType}
+                isSaving={isSaving}
+                isDeleting={isDeleting}
                 onEditAmountChange={setEditAmount}
                 onEditRequestTypeChange={setEditRequestType}
                 onEditClick={handleEditClick}
