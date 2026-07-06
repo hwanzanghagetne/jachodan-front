@@ -13,8 +13,21 @@ export const authOptions: NextAuthOptions = {
             credentials: {
                 email: { label: "Email", type: "text" },
                 password: { label: "Password", type: "password" },
+                mode: { label: "Mode", type: "text" },
+                signupToken: { label: "Signup Token", type: "text" },
+                provider: { label: "Provider", type: "text" },
+                userName: { label: "User Name", type: "text" },
+                userPhone: { label: "User Phone", type: "text" },
+                storeName: { label: "Store Name", type: "text" },
+                storeTel: { label: "Store Tel", type: "text" },
+                storeAdd1: { label: "Store Address 1", type: "text" },
+                storeAdd2: { label: "Store Address 2", type: "text" },
             },
             async authorize(credentials) {
+                if (credentials?.mode === "social-signup") {
+                    return authorizeSocialSignup(credentials as Record<string, string>);
+                }
+
                 const email = credentials?.email?.trim();
                 const password = credentials?.password;
 
@@ -218,6 +231,61 @@ function extractSessionIdFromHeaders(headers: Headers): string | undefined {
     }
 
     return extractSessionId(headers.get("set-cookie"));
+}
+
+async function authorizeSocialSignup(credentials: Record<string, string> | undefined) {
+    const signupToken = credentials?.signupToken;
+    const provider = credentials?.provider;
+
+    if (!signupToken || !provider) {
+        return null;
+    }
+
+    try {
+        const res = await fetch(`${BACKEND_URL}/onboarding/social-owner-signup`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                signupToken,
+                account: {
+                    userName: credentials.userName,
+                    userPhone: credentials.userPhone,
+                },
+                store: {
+                    storeName: credentials.storeName,
+                    storeTel: credentials.storeTel,
+                    storeAdd1: credentials.storeAdd1,
+                    storeAdd2: credentials.storeAdd2,
+                },
+            }),
+        });
+
+        if (!res.ok) {
+            const errorBody = await res.text();
+            console.error("social-owner-signup failed:", res.status, errorBody);
+            return null;
+        }
+
+        const data = await res.json();
+        const sessionId = extractSessionIdFromHeaders(res.headers);
+        if (!sessionId || !data?.storeId) {
+            console.error("social-owner-signup succeeded but session/store is missing");
+            return null;
+        }
+
+        return {
+            id: String(data.userId),
+            name: data.userName,
+            email: credentials.email,
+            provider: provider.toUpperCase(),
+            userId: data.userId,
+            storeId: data.storeId,
+            backendSessionId: sessionId,
+        };
+    } catch (error) {
+        console.error("social-owner-signup error:", error);
+        return null;
+    }
 }
 
 const handler = NextAuth(authOptions);

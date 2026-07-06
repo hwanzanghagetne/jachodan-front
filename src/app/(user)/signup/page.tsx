@@ -194,25 +194,35 @@ function SignupForm() {
         }
 
         try {
-            const endpoint = isSocialSignup
-                ? "/api/backend/onboarding/social-owner-signup"
-                : "/api/backend/onboarding/owner-signup";
-
-            const body = isSocialSignup
-                ? {
+            if (isSocialSignup && socialProvider) {
+                const result = await signIn("credentials", {
+                    mode: "social-signup",
                     signupToken: socialToken,
-                    account: {
-                        userName: values.userName,
-                        userPhone: values.userPhone,
-                    },
-                    store: {
-                        storeName: values.storeName,
-                        storeTel: values.storeCall,
-                        storeAdd1: values.storeAdd,
-                        storeAdd2: values.storeDetailAdd,
-                    },
+                    provider: socialProvider,
+                    email: socialEmail,
+                    userName: values.userName,
+                    userPhone: values.userPhone,
+                    storeName: values.storeName,
+                    storeTel: values.storeCall,
+                    storeAdd1: values.storeAdd,
+                    storeAdd2: values.storeDetailAdd,
+                    redirect: false,
+                });
+
+                if (!result || result.error) {
+                    toast.error("회원가입에 실패했습니다.");
+                    return;
                 }
-                : {
+
+                toast.success("가입이 완료되었습니다.");
+                router.push("/home");
+                return;
+            }
+
+            const res = await fetch("/api/backend/onboarding/owner-signup", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
                     account: {
                         email: values.email,
                         password: values.password,
@@ -225,23 +235,12 @@ function SignupForm() {
                         storeAdd1: values.storeAdd,
                         storeAdd2: values.storeDetailAdd,
                     },
-                };
-
-            const res = await fetch(endpoint, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(body),
+                }),
             });
 
             if (!res.ok) {
                 const data = await res.json().catch(() => null);
                 toast.error(data?.message || "회원가입에 실패했습니다.");
-                return;
-            }
-
-            if (isSocialSignup && socialProvider) {
-                toast.success("추가 정보가 등록되었습니다. 로그인합니다.");
-                await signIn(socialProvider, { callbackUrl: "/home" });
                 return;
             }
 
