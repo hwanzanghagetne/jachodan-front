@@ -83,7 +83,7 @@ export default function BoardFormModal({
 
         const fetchAlbas = async () => {
             setIsAlbaLoading(true);
-            const result = await getAlbaList(storeId);
+            const result = await getAlbaList();
             setAlbaOptions(result.data ?? []);
             setIsAlbaLoading(false);
         };

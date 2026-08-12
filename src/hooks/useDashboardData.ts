@@ -51,14 +51,14 @@ function toDashboardItem(item: {
     };
 }
 
-async function fetchNotices(storeId: number): Promise<Board[]> {
+async function fetchNotices(): Promise<Board[]> {
     const params = new URLSearchParams({
         page: "1",
         size: "10",
         type: "NOTICE",
     });
 
-    const response = await fetch(`/api/backend/stores/${storeId}/boards?${params.toString()}`, {
+    const response = await fetch(`/api/backend/stores/boards?${params.toString()}`, {
         cache: "no-store",
     });
 
@@ -111,10 +111,10 @@ export function useDashboardData(): UseDashboardDataReturn {
 
             try {
                 const [favoriteResult, lowStockResult, requestResult, noticeList] = await Promise.all([
-                    getItems({ storeId, filter: "FAVORITE", page: 1, size: 5 }),
-                    getItems({ storeId, filter: "LOW_STOCK", page: 1, size: 5 }),
-                    getRequests({ storeId, page: 1, size: 30, type: "ORDER" as RequestType }),
-                    fetchNotices(storeId),
+                    getItems({ filter: "FAVORITE", page: 1, size: 5 }),
+                    getItems({ filter: "LOW_STOCK", page: 1, size: 5 }),
+                    getRequests({ page: 1, size: 30, type: "ORDER" as RequestType }),
+                    fetchNotices(),
                 ]);
 
                 const favorite = (favoriteResult.data?.content ?? []).map((item) =>
@@ -129,7 +129,7 @@ export function useDashboardData(): UseDashboardDataReturn {
                 const lowStockBase = lowStockResult.data?.content ?? [];
                 const lowStockWithBuffer = await Promise.all(
                     lowStockBase.map(async (item) => {
-                        const detailResult = await getItemDetail(item.itemId, storeId);
+                        const detailResult = await getItemDetail(item.itemId);
                         return toDashboardItem({
                             itemId: item.itemId,
                             itemName: item.itemName,

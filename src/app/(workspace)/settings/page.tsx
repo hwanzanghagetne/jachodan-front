@@ -48,7 +48,7 @@ export default function SettingsPage() {
 
             const [userRes, storeRes] = await Promise.all([
                 getUserDetail(userId),
-                getStoreDetail(storeId),
+                getStoreDetail(),
             ]);
 
             if (userRes.data) setUser(userRes.data);

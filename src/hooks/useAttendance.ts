@@ -143,7 +143,7 @@ export function useAttendance(options: UseAttendanceOptions = {}) {
         const date = toDateParam(baseDate);
         const selectedDay = getSelectedDay(baseDate);
 
-        const albaResult = await getAlbaList(storeId);
+        const albaResult = await getAlbaList();
 
         if (!albaResult.data) {
             setCardStates([]);
@@ -165,7 +165,7 @@ export function useAttendance(options: UseAttendanceOptions = {}) {
 
         const workTimeResults = await Promise.all(
             filteredByDay.map(async (alba) => {
-                const result = await getWorkTime(storeId, alba.albaId, date);
+                const result = await getWorkTime(alba.albaId, date);
                 const records = result.data ?? [];
 
                 const openRecord = records.find((record) => record.workIn && !record.workOut);
@@ -257,8 +257,8 @@ export function useAttendance(options: UseAttendanceOptions = {}) {
             };
 
             const result = current.status === "none"
-                ? await recordWorkIn(storeId, payload)
-                : await recordWorkOut(storeId, payload);
+                ? await recordWorkIn(payload)
+                : await recordWorkOut(payload);
 
             if (result.error) {
                 toast.error(`출퇴근 기록 저장 실패: ${result.error}`);

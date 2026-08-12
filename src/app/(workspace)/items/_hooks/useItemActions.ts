@@ -64,7 +64,7 @@ export function useItemActions({
                 return;
             }
 
-            const result = await toggleItemPin(itemId, storeId);
+            const result = await toggleItemPin(itemId);
             if (result.error) {
                 // 실패 시 롤백
                 updateItemLocally(itemId, { isPinned: !newPinnedState });
@@ -108,7 +108,7 @@ export function useItemActions({
 
             const apiCall =
                 params.actionType === "in" ? stockIn : stockOut;
-            const result = await apiCall(itemId, { amount: params.amount }, storeId);
+            const result = await apiCall(itemId, { amount: params.amount });
 
             if (result.error) {
                 // 실패 시 롤백
@@ -149,7 +149,7 @@ export function useItemActions({
                 return;
             }
 
-            const result = await stockAdjust(itemId, { stockAmount: newStock }, storeId);
+            const result = await stockAdjust(itemId, { stockAmount: newStock });
 
             if (result.error) {
                 updateItemLocally(itemId, { stockAmount: oldStock });

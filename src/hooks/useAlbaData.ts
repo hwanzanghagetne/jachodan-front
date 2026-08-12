@@ -105,7 +105,7 @@ function transformAlbaResponse(response: AlbaListItemResponse): AlbaListItem {
 
 /**
  * 알바 목록 데이터 훅
- * GET /stores/{storeId}/albas
+ * GET /stores/albas
  */
 export function useAlbaData({ storeId }: UseAlbaDataParams = {}): UseAlbaDataReturn {
     const [albaList, setAlbaList] = useState<AlbaListItem[]>([]);
@@ -123,7 +123,7 @@ export function useAlbaData({ storeId }: UseAlbaDataParams = {}): UseAlbaDataRet
         setError(null);
 
         try {
-            const result = await getAlbaList(storeId);
+            const result = await getAlbaList();
 
             if (result.data) {
                 const transformedData = result.data.map(transformAlbaResponse);

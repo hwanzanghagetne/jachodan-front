@@ -47,7 +47,7 @@ export const useBoardList = ({ page, size, type }: UseBoardListParams) => {
             }
 
             const res = await fetch(
-                `/api/backend/stores/${storeId}/boards?${params.toString()}`
+                `/api/backend/stores/boards?${params.toString()}`
             );
 
             if (!res.ok) throw new Error("게시글 목록 조회 실패");
@@ -96,7 +96,7 @@ export const useBoardList = ({ page, size, type }: UseBoardListParams) => {
             }
 
             const res = await fetch(
-                `/api/backend/stores/${storeId}/boards?type=${apiType}`,
+                `/api/backend/stores/boards?type=${apiType}`,
                 {
                     method: "POST",
                     body: formData,
@@ -129,7 +129,7 @@ export const useBoardList = ({ page, size, type }: UseBoardListParams) => {
             }
 
             const res = await fetch(
-                `/api/backend/stores/${storeId}/boards/${boardId}`,
+                `/api/backend/stores/boards/${boardId}`,
                 {
                     method: "PUT",
                     body: formData,
@@ -154,7 +154,7 @@ export const useBoardList = ({ page, size, type }: UseBoardListParams) => {
 
         try {
             const res = await fetch(
-                `/api/backend/stores/${storeId}/boards/${boardId}`,
+                `/api/backend/stores/boards/${boardId}`,
                 { method: "DELETE" }
             );
 
@@ -171,7 +171,7 @@ export const useBoardList = ({ page, size, type }: UseBoardListParams) => {
 
         try {
             const res = await fetch(
-                `/api/backend/stores/${storeId}/boards/${boardId}`
+                `/api/backend/stores/boards/${boardId}`
             );
 
             if (!res.ok) throw new Error("게시글 상세 조회 실패");

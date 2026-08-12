@@ -86,7 +86,6 @@ export default function AlbaPage() {
             albaEmail: data.albaEmail?.trim() || undefined,
             albaStatus: "STAFF",
             scheduleTimes: data.workDays,
-            storeId,
             file: data.profileImage,
         });
 
@@ -118,7 +117,7 @@ export default function AlbaPage() {
         const confirmed = window.confirm(`${selectedAlba.albaName} 알바를 삭제할까요?`);
         if (!confirmed) return;
 
-        const result = await deleteAlba(storeId, selectedAlba.albaId);
+        const result = await deleteAlba(selectedAlba.albaId);
         if (result.error) {
             toast.error(`알바 삭제 실패: ${result.error}`);
             return;

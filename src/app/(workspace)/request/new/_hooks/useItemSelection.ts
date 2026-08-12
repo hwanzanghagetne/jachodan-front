@@ -39,7 +39,7 @@ export function useItemSelection() {
         }
 
         setIsLoading(true);
-        const res = await getItems({ storeId, page: pageNum, size: PAGE_SIZE });
+        const res = await getItems({ page: pageNum, size: PAGE_SIZE });
         if (res.data) {
             const newItems = res.data.content.map((item) => ({
                 itemId: item.itemId,

@@ -3,19 +3,18 @@ import type { AlbaListItemResponse, RegisterAlbaRequest, RegisterAlbaResponse } 
 
 /**
  * 스토어별 알바 리스트 조회
- * GET /stores/{storeId}/albas
+ * GET /stores/albas
  */
-export async function getAlbaList(storeId: number) {
-    const endpoint = `/stores/${storeId}/albas`;
-    return api.get<AlbaListItemResponse[]>(endpoint);
+export async function getAlbaList() {
+    return api.get<AlbaListItemResponse[]>(`/stores/albas`);
 }
 
 /**
  * 스토어별 알바 등록
- * POST /stores/{storeId}/albas
+ * POST /stores/albas
  */
 export async function registerAlba(data: RegisterAlbaRequest) {
-    const endpoint = `/stores/${data.storeId}/albas`;
+    const endpoint = `/stores/albas`;
 
     const formData = new FormData();
     formData.append("albaName", data.albaName);
@@ -39,8 +38,8 @@ export async function registerAlba(data: RegisterAlbaRequest) {
 
 /**
  * 스토어별 알바 삭제 (소프트 삭제)
- * DELETE /stores/{storeId}/albas/{albaId}
+ * DELETE /stores/albas/{albaId}
  */
-export async function deleteAlba(storeId: number, albaId: number) {
-    return api.delete<void>(`/stores/${storeId}/albas/${albaId}`);
+export async function deleteAlba(albaId: number) {
+    return api.delete<void>(`/stores/albas/${albaId}`);
 }

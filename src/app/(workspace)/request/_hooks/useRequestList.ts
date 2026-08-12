@@ -34,7 +34,6 @@ export function useRequestList() {
 
         try {
             const result = await getRequests({
-                storeId,
                 page: currentPage,
                 size: PAGE_SIZE,
                 type: typeFilter === "ALL" ? undefined : typeFilter,
@@ -93,7 +92,7 @@ export function useRequestList() {
 
         const result = await updateRequestStatus(requestId, {
             requestStatus: newStatus,
-        }, storeId);
+        });
 
         setUpdatingRequestIds((prev) => {
             const next = new Set(prev);

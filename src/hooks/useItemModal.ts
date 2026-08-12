@@ -39,7 +39,7 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
         setIsLoading(true);
         setModalOpen(true);
 
-        const result = await getItemDetail(itemId, storeId);
+        const result = await getItemDetail(itemId);
 
         if (result.error) {
             console.error("Failed to fetch item detail:", result.error);
@@ -79,14 +79,11 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
             setShowSaveAlert(true);
         } else if (modalMode === "create") {
             setIsSaving(true);
-            const result = await createItem(
-                {
-                    itemName: formData.itemName,
-                    stockAmount: formData.stockAmount,
-                    file: formData.imageFile,
-                },
-                storeId
-            );
+            const result = await createItem({
+                itemName: formData.itemName,
+                stockAmount: formData.stockAmount,
+                file: formData.imageFile,
+            });
 
             if (result.error) {
                 console.error("Failed to create item:", result.error);
@@ -109,17 +106,13 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
         if (isSaving) return;
 
         setIsSaving(true);
-        const result = await updateItem(
-            selectedItem.itemId,
-            {
-                bufferAmount: formData.bufferAmount ?? selectedItem.bufferAmount,
-                isPinned: selectedItem.isPinned ?? false,
-                itemName: formData.itemName,
-                targetAmount: selectedItem.stockAmount,
-                file: formData.imageFile,
-            },
-                storeId
-        );
+        const result = await updateItem(selectedItem.itemId, {
+            bufferAmount: formData.bufferAmount ?? selectedItem.bufferAmount,
+            isPinned: selectedItem.isPinned ?? false,
+            itemName: formData.itemName,
+            targetAmount: selectedItem.stockAmount,
+            file: formData.imageFile,
+        });
 
         if (result.error) {
             console.error("Failed to update item:", result.error);
@@ -144,16 +137,12 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
         const newPinnedState = !(selectedItem.isPinned ?? false);
         setSelectedItem({ ...selectedItem, isPinned: newPinnedState });
 
-        const result = await updateItem(
-            selectedItem.itemId,
-            {
-                bufferAmount: selectedItem.bufferAmount,
-                isPinned: newPinnedState,
-                itemName: selectedItem.itemName,
-                targetAmount: 0,
-            },
-            storeId
-        );
+        const result = await updateItem(selectedItem.itemId, {
+            bufferAmount: selectedItem.bufferAmount,
+            isPinned: newPinnedState,
+            itemName: selectedItem.itemName,
+            targetAmount: 0,
+        });
 
         if (result.error) {
             setSelectedItem({ ...selectedItem, isPinned: !newPinnedState });
@@ -177,7 +166,7 @@ export function useItemModal({ refetch, updateItemLocally }: UseItemModalProps) 
         if (isDeleting) return;
 
         setIsDeleting(true);
-        const result = await deleteItem(selectedItem.itemId, storeId);
+        const result = await deleteItem(selectedItem.itemId);
 
         if (result.error) {
             console.error("Failed to delete item:", result.error);

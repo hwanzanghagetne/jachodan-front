@@ -27,7 +27,7 @@ export function useRequestModal(options?: UseRequestModalOptions) {
     useEffect(() => {
         const fetchAlbaList = async () => {
             if (!storeId) return;
-            const result = await getAlbaList(storeId);
+            const result = await getAlbaList();
             if (result.data) {
                 setAlbaList(result.data);
             }
@@ -45,7 +45,7 @@ export function useRequestModal(options?: UseRequestModalOptions) {
         setIsModalOpen(true);
         setIsEditMode(false);
 
-        const result = await getRequestDetail(request.requestId, storeId);
+        const result = await getRequestDetail(request.requestId);
         if (result.data) {
             setSelectedRequest({
                 ...request,
@@ -103,7 +103,7 @@ export function useRequestModal(options?: UseRequestModalOptions) {
             requestAmount: editAmount,
             requestDate: selectedRequest.requestDate,
             requestType: editRequestType!,
-        }, storeId);
+        });
         setIsSaving(false);
 
         if (result.error) {
@@ -130,7 +130,7 @@ export function useRequestModal(options?: UseRequestModalOptions) {
         if (!selectedRequest) return;
 
         setIsDeleting(true);
-        const result = await deleteRequest(selectedRequest.requestId, storeId);
+        const result = await deleteRequest(selectedRequest.requestId);
         setIsDeleting(false);
 
         if (result.error) {

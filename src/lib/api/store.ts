@@ -3,8 +3,8 @@ import type { StoreDetailResponse } from "@/types/store";
 
 /**
  * 점포 정보 조회
- * GET /stores/{storeId}
+ * GET /stores/me
  */
-export async function getStoreDetail(storeId: number) {
-    return api.get<StoreDetailResponse>(`/stores/${storeId}`);
+export async function getStoreDetail() {
+    return api.get<StoreDetailResponse>(`/stores/me`);
 }

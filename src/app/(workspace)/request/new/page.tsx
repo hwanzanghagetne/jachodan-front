@@ -35,7 +35,7 @@ export default function RequestCreatePage() {
             return;
         }
 
-        getAlbaList(storeId).then((res) => {
+        getAlbaList().then((res) => {
             if (res.data) setAlbaList(res.data);
         });
     }, [storeId]);

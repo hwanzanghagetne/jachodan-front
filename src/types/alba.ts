@@ -43,7 +43,7 @@ export const WORK_STATUS_FILTER_OPTIONS: FilterOption<WorkStatus | "전체">[] =
     ...WORK_STATUS.map((status) => ({ value: status, label: WORK_STATUS_LABEL[status] })),
 ];
 
-// GET /stores/{storeId}/albas - API 원본 응답 아이템
+// GET /stores/albas - API 원본 응답 아이템
 export interface AlbaListItemResponse {
     albaId: number;
     imageId?: number;
@@ -62,7 +62,7 @@ export interface AlbaListItem extends AlbaListItemResponse {
     workDays: ScheduleDays[];
 }
 
-// POST /stores/{storeId}/albas - 알바 등록 요청
+// POST /stores/albas - 알바 등록 요청
 export interface RegisterAlbaRequest {
     albaId?: number;
     albaName: string;
@@ -74,11 +74,10 @@ export interface RegisterAlbaRequest {
     imageId?: number;
     imagePath?: string;
     originName?: string;
-    storeId: number;
     workId?: number;
 }
 
-// POST /stores/{storeId}/albas - 알바 등록 응답
+// POST /stores/albas - 알바 등록 응답
 export interface RegisterAlbaResponse {
     albaId: number;
     albaName: string;

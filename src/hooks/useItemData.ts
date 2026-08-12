@@ -74,7 +74,6 @@ export function useItemData({
 
         try {
             const result = await getItems({
-                storeId,
                 excludeZero,
                 filter,
                 keyword,

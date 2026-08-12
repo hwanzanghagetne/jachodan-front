@@ -139,7 +139,7 @@ export function useRequestForm() {
                 })),
             };
 
-            const res = await createRequests(dto, storeId);
+            const res = await createRequests(dto);
             if (res.error) {
                 toast.error("요청 등록에 실패했습니다.");
                 return;

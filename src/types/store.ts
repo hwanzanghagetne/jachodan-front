@@ -7,7 +7,7 @@ export interface Store {
     updatedAt?: string;
 }
 
-// GET /stores/{storeId}
+// GET /stores/me
 export interface StoreDetailResponse {
     storeId: number;
     storeName: string;
